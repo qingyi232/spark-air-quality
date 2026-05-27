@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}数据概览 - 空气质量监测系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">数据概览</h1>
+        <p class="page-subtitle" id="updateTime">数据更新中...</p>
+    </div>
+</div>
+
+<!-- 统计卡片 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="stat-card primary">
+            <div class="stat-value" id="stationCount">--</div>
+            <div class="stat-label">监测站点</div>
+            <i class="bi bi-geo-alt stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card success">
+            <div class="stat-value" id="avgAqi">--</div>
+            <div class="stat-label">平均AQI</div>
+            <i class="bi bi-wind stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card warning">
+            <div class="stat-value" id="alertCount">5</div>
+            <div class="stat-label">今日预警</div>
+            <i class="bi bi-exclamation-triangle stat-icon"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card info">
+            <div class="stat-value" id="overallLevel">--</div>
+            <div class="stat-label">整体空气质量</div>
+            <i class="bi bi-cloud stat-icon"></i>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 城市AQI排名 -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-bar-chart me-2"></i>城市AQI排名
+            </div>
+            <div class="card-body">
+                <div id="cityRankingChart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 污染物分布 -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-pie-chart me-2"></i>污染物浓度分布
+            </div>
+            <div class="card-body">
+                <div id="pollutantChart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 空气质量等级分布 -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-diagram-3 me-2"></i>空气质量等级分布
+            </div>
+            <div class="card-body">
+                <div id="levelDistChart" class="chart-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 实时监测站点列表 -->
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header">
+                <i class="bi bi-activity me-2"></i>实时监测数据
+            </div>
+            <div class="card-body p-0" style="max-height: 350px; overflow-y: auto;">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>站点</th>
+                            <th>城市</th>
+                            <th>AQI</th>
+                            <th>等级</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stationTable">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // 深色主题配置
+    const darkTheme = {
+        backgroundColor: 'transparent',
+        textStyle: { color: '#94a3b8' },
+        title: { textStyle: { color: '#f1f5f9' } },
+        legend: { textStyle: { color: '#94a3b8' } },
+        xAxis: { 
+            axisLine: { lineStyle: { color: '#2d3748' } },
+            axisLabel: { color: '#94a3b8' },
+            splitLine: { lineStyle: { color: '#2d3748' } }
+        },
+        yAxis: { 
+            axisLine: { lineStyle: { color: '#2d3748' } },
+            axisLabel: { color: '#94a3b8' },
+            splitLine: { lineStyle: { color: '#1e293b' } }
+        }
+    };
+
+    const cityRankingChart = echarts.init(document.getElementById('cityRankingChart'));
+    const pollutantChart = echarts.init(document.getElementById('pollutantChart'));
+    const levelDistChart = echarts.init(document.getElementById('levelDistChart'));
+
+    async function loadDashboardData() {
+        try {
+            const [statsRes, realtimeRes, stationsRes] = await Promise.all([
+                fetch('/api/statistics'),
+                fetch('/api/realtime'),
+                fetch('/api/stations')
+            ]);
+            
+            const stats = await statsRes.json();
+            const realtimeData = await realtimeRes.json();
+            const stations = await stationsRes.json();
+
+            document.getElementById('stationCount').textContent = stations.length;
+            
+            if (realtimeData.length > 0) {
+                const avgAqi = Math.round(realtimeData.reduce((sum, d) => sum + (d.aqi || 0), 0) / realtimeData.length);
+                document.getElementById('avgAqi').textContent = avgAqi;
+                document.getElementById('overallLevel').textContent = getAqiLevel(avgAqi);
+            }
+
+            // 城市排名图表
+            if (stats.city_ranking && stats.city_ranking.length > 0) {
+                cityRankingChart.setOption({
+                    ...darkTheme,
+                    tooltip: { trigger: 'axis', backgroundColor: '#1a2332', borderColor: '#2d3748', textStyle: { color: '#f1f5f9' } },
+                    grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+                    xAxis: { ...darkTheme.xAxis, type: 'category', data: stats.city_ranking.map(c => c.city) },
+                    yAxis: { ...darkTheme.yAxis, type: 'value', name: 'AQI' },
+                    series: [{
+                        type: 'bar',
+                        data: stats.city_ranking.map(c => ({
+                            value: c.avg_aqi,
+                            itemStyle: {
+                                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                    { offset: 0, color: c.avg_aqi <= 50 ? '#10b981' : c.avg_aqi <= 100 ? '#f59e0b' : '#ef4444' },
+                                    { offset: 1, color: c.avg_aqi <= 50 ? '#059669' : c.avg_aqi <= 100 ? '#d97706' : '#dc2626' }
+                                ]),
+                                borderRadius: [6, 6, 0, 0]
+                            }
+                        })),
+                        barWidth: '50%'
+                    }]
+                });
+            }
+
+            // 污染物雷达图
+            if (stats.pollutant_stats) {
+                pollutantChart.setOption({
+                    ...darkTheme,
+                    tooltip: { backgroundColor: '#1a2332', borderColor: '#2d3748', textStyle: { color: '#f1f5f9' } },
+                    radar: {
+                        indicator: [
+                            { name: 'PM2.5', max: 150 },
+                            { name: 'PM10', max: 200 },
+                            { name: 'SO2', max: 100 },
+                            { name: 'NO2', max: 100 },
+                            { name: 'CO', max: 5 },
+                            { name: 'O3', max: 200 }
+                        ],
+                        axisName: { color: '#94a3b8' },
+                        splitLine: { lineStyle: { color: '#2d3748' } },
+                        splitArea: { areaStyle: { color: ['transparent'] } },
+                        axisLine: { lineStyle: { color: '#2d3748' } }
+                    },
+                    series: [{
+                        type: 'radar',
+                        data: [{
+                            value: [stats.pollutant_stats.pm25, stats.pollutant_stats.pm10, stats.pollutant_stats.so2, stats.pollutant_stats.no2, stats.pollutant_stats.co, stats.pollutant_stats.o3],
+                            name: '平均浓度',
+                            lineStyle: { color: '#3b82f6', width: 2 },
+                            areaStyle: { color: 'rgba(59, 130, 246, 0.3)' },
+                            itemStyle: { color: '#3b82f6' }
+                        }]
+                    }]
+                });
+            }
+
+            // 等级分布饼图
+            if (stats.level_distribution && stats.level_distribution.length > 0) {
+                const levelColors = { '优': '#10b981', '良': '#f59e0b', '轻度污染': '#f97316', '中度污染': '#ef4444', '重度污染': '#8b5cf6', '严重污染': '#7f1d1d' };
+                levelDistChart.setOption({
+                    ...darkTheme,
+                    tooltip: { trigger: 'item', backgroundColor: '#1a2332', borderColor: '#2d3748', textStyle: { color: '#f1f5f9' } },
+                    series: [{
+                        type: 'pie',
+                        radius: ['45%', '75%'],
+                        center: ['50%', '50%'],
+                        data: stats.level_distribution.map(l => ({
+                            name: l.level || '未知',
+                            value: l.count,
+                            itemStyle: { color: levelColors[l.level] || '#64748b' }
+                        })),
+                        label: { color: '#94a3b8', formatter: '{b}: {c}' },
+                        labelLine: { lineStyle: { color: '#4a5568' } }
+                    }]
+                });
+            }
+
+            // 站点表格
+            document.getElementById('stationTable').innerHTML = realtimeData.map(d => `
+                <tr>
+                    <td>${d.station_name || '--'}</td>
+                    <td>${d.city || '--'}</td>
+                    <td><strong style="color: #f1f5f9">${d.aqi || '--'}</strong></td>
+                    <td><span class="aqi-badge ${getAqiClass(d.aqi)}">${d.quality_level || '--'}</span></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('updateTime').textContent = '最后更新: ' + new Date().toLocaleString('zh-CN');
+        } catch (error) {
+            console.error('加载数据失败:', error);
+        }
+    }
+
+    loadDashboardData();
+    setInterval(loadDashboardData, 30000);
+    window.addEventListener('resize', () => {
+        cityRankingChart.resize();
+        pollutantChart.resize();
+        levelDistChart.resize();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}质量预测 - 空气质量监测系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">空气质量预测</h1>
+        <p class="page-subtitle">基于LSTM和ARIMA模型的智能预测</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <button class="btn btn-primary" id="generateBtn" onclick="generatePrediction()" style="padding: 8px 16px; background: #8b5cf6; border: none; border-radius: 8px; color: white; cursor: pointer; font-size: 14px;">
+            <i class="bi bi-arrow-clockwise me-1"></i>生成预测
+        </button>
+        <select class="form-select" id="stationSelect" style="width: 200px;">
+            <option value="">选择监测站点</option>
+        </select>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- 预测概览 -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-speedometer2 me-2"></i>预测概览</div>
+            <div class="card-body text-center">
+                <div style="color: #64748b; font-size: 13px; margin-bottom: 12px">未来24小时预测</div>
+                <div id="predictionGauge" style="height: 180px;"></div>
+                <div style="margin-top: 16px">
+                    <h5 id="predictionLevel" style="color: #f1f5f9; margin-bottom: 4px">--</h5>
+                    <p style="color: #64748b; font-size: 13px" id="predictionTime">预测时间: --</p>
+                </div>
+                <div class="row mt-3" style="border-top: 1px solid #2d3748; padding-top: 16px">
+                    <div class="col-6">
+                        <div style="color: #64748b; font-size: 12px">最高AQI</div>
+                        <h5 id="maxPredAqi" style="color: #ef4444">--</h5>
+                    </div>
+                    <div class="col-6">
+                        <div style="color: #64748b; font-size: 12px">最低AQI</div>
+                        <h5 id="minPredAqi" style="color: #10b981">--</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 预测趋势图 -->
+    <div class="col-md-8 mb-4">
+        <div class="card h-100">
+            <div class="card-header"><i class="bi bi-graph-up me-2"></i>未来24小时AQI预测趋势</div>
+            <div class="card-body">
+                <div id="predictionChart" style="height: 350px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 详细预测数据 -->
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-table me-2"></i>详细预测数据</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>预测时间</th>
+                        <th>预测AQI</th>
+                        <th>空气质量等级</th>
+                        <th>预测PM2.5</th>
+                        <th>模型类型</th>
+                        <th>置信度</th>
+                    </tr>
+                </thead>
+                <tbody id="predictionTable"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- 模型说明 -->
+<div class="card">
+    <div class="card-header"><i class="bi bi-lightbulb me-2"></i>预测模型说明</div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-md-6">
+                <div style="background: rgba(59, 130, 246, 0.1); border-radius: 12px; padding: 20px; border: 1px solid rgba(59, 130, 246, 0.2)">
+                    <h6 style="color: #3b82f6; margin-bottom: 12px"><i class="bi bi-cpu me-2"></i>LSTM模型</h6>
+                    <p style="color: #94a3b8; font-size: 14px; margin: 0; line-height: 1.7">
+                        长短期记忆网络(LSTM)是一种特殊的循环神经网络，能够学习长期依赖关系。本系统使用LSTM模型分析历史空气质量数据的时序特征，预测未来趋势。
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div style="background: rgba(16, 185, 129, 0.1); border-radius: 12px; padding: 20px; border: 1px solid rgba(16, 185, 129, 0.2)">
+                    <h6 style="color: #10b981; margin-bottom: 12px"><i class="bi bi-bar-chart-steps me-2"></i>ARIMA模型</h6>
+                    <p style="color: #94a3b8; font-size: 14px; margin: 0; line-height: 1.7">
+                        自回归积分滑动平均模型(ARIMA)是经典的时间序列预测方法。系统结合ARIMA模型捕捉数据的线性趋势和季节性变化。
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div style="background: rgba(139, 92, 246, 0.1); border-radius: 12px; padding: 16px; margin-top: 20px; border: 1px solid rgba(139, 92, 246, 0.2)">
+            <i class="bi bi-info-circle me-2" style="color: #8b5cf6"></i>
+            <span style="color: #94a3b8; font-size: 14px">系统采用集成预测方法，综合LSTM(权重60%)和ARIMA(权重40%)的预测结果，提高预测准确性。</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const predictionChart = echarts.init(document.getElementById('predictionChart'));
+    const gaugeChart = echarts.init(document.getElementById('predictionGauge'));
+
+    gaugeChart.setOption({
+        series: [{
+            type: 'gauge', startAngle: 180, endAngle: 0, min: 0, max: 300, splitNumber: 6,
+            axisLine: { lineStyle: { width: 16, color: [[0.17, '#10b981'], [0.33, '#f59e0b'], [0.5, '#f97316'], [0.67, '#ef4444'], [1, '#7f1d1d']] } },
+            pointer: { width: 4, length: '60%', itemStyle: { color: '#f1f5f9' } },
+            axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false },
+            detail: { fontSize: 28, offsetCenter: [0, '30%'], formatter: '{value}', color: '#f1f5f9', fontWeight: 700 },
+            data: [{ value: 0, name: 'AQI' }]
+        }]
+    });
+
+    async function generatePrediction() {
+        const btn = document.getElementById('generateBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>生成中...';
+        
+        try {
+            const res = await fetch('/api/prediction/generate', { method: 'POST' });
+            const data = await res.json();
+            
+            if (data.success) {
+                alert('✓ 预测数据生成成功！\n\n请选择站点查看预测结果。');
+                // 如果已选择站点，自动刷新
+                if (document.getElementById('stationSelect').value) {
+                    await loadPrediction();
+                }
+            } else {
+                alert('✗ 生成失败：' + data.message);
+            }
+        } catch (error) {
+            alert('✗ 请求失败：' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-arrow-clockwise me-1"></i>生成预测';
+        }
+    }
+
+    async function loadStations() {
+        const res = await fetch('/api/stations');
+        const stations = await res.json();
+        const select = document.getElementById('stationSelect');
+        stations.forEach(s => { select.innerHTML += `<option value="${s.id}">${s.name} (${s.city})</option>`; });
+    }
+
+    async function loadPrediction() {
+        const stationId = document.getElementById('stationSelect').value;
+        if (!stationId) return;
+
+        const res = await fetch(`/api/prediction?station_id=${stationId}`);
+        const data = await res.json();
+
+        if (data.length === 0) {
+            document.getElementById('predictionTable').innerHTML = '<tr><td colspan="6" style="text-align: center; color: #64748b; padding: 40px">暂无预测数据<br><br><button class="btn btn-primary" onclick="generatePrediction()">点击生成预测数据</button></td></tr>';
+            return;
+        }
+
+        const avgAqi = Math.round(data.reduce((sum, d) => sum + d.predicted_aqi, 0) / data.length);
+        gaugeChart.setOption({ series: [{ data: [{ value: avgAqi, name: 'AQI' }] }] });
+
+        document.getElementById('predictionLevel').textContent = getAqiLevel(avgAqi);
+        document.getElementById('predictionTime').textContent = '预测生成时间: ' + (data[0].prediction_time || '--');
+        document.getElementById('maxPredAqi').textContent = Math.max(...data.map(d => d.predicted_aqi));
+        document.getElementById('minPredAqi').textContent = Math.min(...data.map(d => d.predicted_aqi));
+
+        predictionChart.setOption({
+            backgroundColor: 'transparent',
+            tooltip: { trigger: 'axis', backgroundColor: '#1a2332', borderColor: '#2d3748', textStyle: { color: '#f1f5f9' }, formatter: params => `${params[0].name}<br/>预测AQI: ${params[0].value}<br/>等级: ${getAqiLevel(params[0].value)}` },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: { type: 'category', data: data.map(d => d.target_time.split(' ')[1]), axisLabel: { rotate: 45, color: '#94a3b8' }, axisLine: { lineStyle: { color: '#2d3748' } } },
+            yAxis: { type: 'value', name: 'AQI', min: 0, axisLabel: { color: '#94a3b8' }, axisLine: { lineStyle: { color: '#2d3748' } }, splitLine: { lineStyle: { color: '#1e293b' } }, nameTextStyle: { color: '#94a3b8' } },
+            series: [{
+                type: 'line', data: data.map(d => d.predicted_aqi), smooth: true,
+                lineStyle: { color: '#8b5cf6', width: 3 }, itemStyle: { color: '#8b5cf6' },
+                areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(139, 92, 246, 0.3)' }, { offset: 1, color: 'rgba(139, 92, 246, 0)' }]) },
+                markLine: { data: [{ yAxis: 50, lineStyle: { color: '#10b981' } }, { yAxis: 100, lineStyle: { color: '#f59e0b' } }, { yAxis: 150, lineStyle: { color: '#f97316' } }], label: { color: '#94a3b8' } }
+            }]
+        });
+
+        document.getElementById('predictionTable').innerHTML = data.map(d => `
+            <tr>
+                <td>${d.target_time}</td>
+                <td><strong style="color: #f1f5f9">${d.predicted_aqi}</strong></td>
+                <td><span class="aqi-badge ${getAqiClass(d.predicted_aqi)}">${d.predicted_level}</span></td>
+                <td>${d.predicted_pm25 ? d.predicted_pm25.toFixed(1) : '--'}</td>
+                <td><span style="color: #8b5cf6">${d.model_type || 'LSTM'}</span></td>
+                <td>${d.confidence ? (d.confidence * 100).toFixed(0) + '%' : '--'}</td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('stationSelect').addEventListener('change', loadPrediction);
+    loadStations();
+    window.addEventListener('resize', () => { predictionChart.resize(); gaugeChart.resize(); });
+</script>
+{% endblock %}

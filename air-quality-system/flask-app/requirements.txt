@@ -1,0 +1,16 @@
+flask==2.3.3
+flask-cors==4.0.0
+flask-login==0.6.2
+flask-sqlalchemy==3.0.5
+pymysql==1.1.0
+cryptography==41.0.4
+redis==5.0.0
+kafka-python==2.0.2
+pandas==2.0.3
+numpy==1.24.3
+openpyxl==3.1.2
+xlsxwriter==3.1.2
+werkzeug==2.3.7
+python-dotenv==1.0.0
+apscheduler==3.10.4
+requests==2.31.0

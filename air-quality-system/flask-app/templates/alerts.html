@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}预警中心 - 空气质量监测系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">预警中心</h1>
+        <p class="page-subtitle">空气质量预警信息管理</p>
+    </div>
+    <div class="d-flex gap-2">
+        <select class="form-select" id="levelFilter" style="width: 150px;">
+            <option value="">全部等级</option>
+            <option value="yellow">黄色预警</option>
+            <option value="orange">橙色预警</option>
+            <option value="red">红色预警</option>
+        </select>
+        <button class="btn btn-outline-secondary" onclick="loadAlerts()">
+            <i class="bi bi-arrow-clockwise"></i>
+        </button>
+    </div>
+</div>
+
+<!-- 预警统计 -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card" style="border-left: 4px solid #f59e0b">
+            <div class="card-body text-center py-4">
+                <h2 style="color: #f59e0b; font-weight: 700" id="yellowCount">0</h2>
+                <small style="color: #94a3b8">黄色预警</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card" style="border-left: 4px solid #f97316">
+            <div class="card-body text-center py-4">
+                <h2 style="color: #f97316; font-weight: 700" id="orangeCount">0</h2>
+                <small style="color: #94a3b8">橙色预警</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card" style="border-left: 4px solid #ef4444">
+            <div class="card-body text-center py-4">
+                <h2 style="color: #ef4444; font-weight: 700" id="redCount">0</h2>
+                <small style="color: #94a3b8">红色预警</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 预警列表 -->
+<div class="card mb-4">
+    <div class="card-header"><i class="bi bi-bell me-2"></i>预警记录</div>
+    <div class="card-body">
+        <div id="alertList"></div>
+        <div id="noAlerts" class="text-center py-5" style="display: none;">
+            <i class="bi bi-check-circle" style="font-size: 48px; color: #10b981"></i>
+            <p style="color: #94a3b8; margin-top: 16px">暂无预警信息</p>
+        </div>
+    </div>
+</div>
+
+<!-- 预警阈值说明 -->
+<div class="card">
+    <div class="card-header"><i class="bi bi-info-circle me-2"></i>预警阈值说明</div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead>
+                    <tr>
+                        <th>预警等级</th>
+                        <th>AQI范围</th>
+                        <th>PM2.5范围</th>
+                        <th>健康影响</th>
+                        <th>建议措施</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; padding: 4px 12px; border-radius: 20px; font-size: 13px">黄色预警</span></td>
+                        <td>101-150</td>
+                        <td>75-115 μg/m³</td>
+                        <td style="color: #94a3b8">敏感人群可能出现不适</td>
+                        <td style="color: #94a3b8">敏感人群减少户外活动</td>
+                    </tr>
+                    <tr>
+                        <td><span style="background: rgba(249, 115, 22, 0.2); color: #f97316; padding: 4px 12px; border-radius: 20px; font-size: 13px">橙色预警</span></td>
+                        <td>151-200</td>
+                        <td>115-150 μg/m³</td>
+                        <td style="color: #94a3b8">一般人群可能出现不适</td>
+                        <td style="color: #94a3b8">减少户外活动，外出佩戴口罩</td>
+                    </tr>
+                    <tr>
+                        <td><span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 4px 12px; border-radius: 20px; font-size: 13px">红色预警</span></td>
+                        <td>>200</td>
+                        <td>>150 μg/m³</td>
+                        <td style="color: #94a3b8">所有人群健康受影响</td>
+                        <td style="color: #94a3b8">避免户外活动，关闭门窗</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function loadAlerts() {
+        const level = document.getElementById('levelFilter').value;
+        let url = '/api/alerts?';
+        if (level) url += `level=${level}`;
+        const res = await fetch(url);
+        const alerts = await res.json();
+
+        document.getElementById('yellowCount').textContent = alerts.filter(a => a.alert_level === 'yellow' || a.alert_level === '黄色').length;
+        document.getElementById('orangeCount').textContent = alerts.filter(a => a.alert_level === 'orange' || a.alert_level === '橙色').length;
+        document.getElementById('redCount').textContent = alerts.filter(a => a.alert_level === 'red' || a.alert_level === '红色').length;
+
+        const alertList = document.getElementById('alertList');
+        const noAlerts = document.getElementById('noAlerts');
+
+        if (alerts.length === 0) {
+            alertList.innerHTML = '';
+            noAlerts.style.display = 'block';
+            return;
+        }
+
+        noAlerts.style.display = 'none';
+        alertList.innerHTML = alerts.map(a => `
+            <div class="alert-item ${getLevelClass(a.alert_level)}" style="${a.is_read ? 'opacity: 0.6' : ''}">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div style="flex: 1">
+                        <div style="margin-bottom: 8px">
+                            ${getLevelBadge(a.alert_level)}
+                            <span style="color: #f1f5f9; font-weight: 600; margin-left: 8px">${a.station_name} - ${a.city}</span>
+                        </div>
+                        <p style="color: #94a3b8; margin-bottom: 8px; font-size: 14px">${a.message || `${a.pollutant}浓度超标，当前值: ${a.current_value}，阈值: ${a.threshold_value}`}</p>
+                        <div style="color: #64748b; font-size: 13px">
+                            <i class="bi bi-clock me-1"></i>${a.alert_time}
+                            <span style="margin: 0 8px">|</span>
+                            <i class="bi bi-tag me-1"></i>${a.alert_type === 'realtime' ? '实时预警' : '阈值预警'}
+                        </div>
+                    </div>
+                    ${!a.is_read ? `
+                        <button class="btn btn-sm btn-outline-secondary" onclick="markAsRead(${a.id})" style="border-color: #2d3748; color: #94a3b8">
+                            <i class="bi bi-check"></i> 已读
+                        </button>
+                    ` : '<span style="background: #2d3748; color: #64748b; padding: 4px 12px; border-radius: 20px; font-size: 12px">已读</span>'}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function getLevelClass(level) {
+        if (level === 'yellow' || level === '黄色') return 'yellow';
+        if (level === 'orange' || level === '橙色') return 'orange';
+        if (level === 'red' || level === '红色') return 'red';
+        return 'yellow';
+    }
+
+    function getLevelBadge(level) {
+        if (level === 'yellow' || level === '黄色') return '<span style="background: rgba(245, 158, 11, 0.2); color: #f59e0b; padding: 4px 12px; border-radius: 20px; font-size: 12px">黄色</span>';
+        if (level === 'orange' || level === '橙色') return '<span style="background: rgba(249, 115, 22, 0.2); color: #f97316; padding: 4px 12px; border-radius: 20px; font-size: 12px">橙色</span>';
+        if (level === 'red' || level === '红色') return '<span style="background: rgba(239, 68, 68, 0.2); color: #ef4444; padding: 4px 12px; border-radius: 20px; font-size: 12px">红色</span>';
+        return '';
+    }
+
+    async function markAsRead(alertId) {
+        await fetch(`/api/alerts/${alertId}/read`, { method: 'POST' });
+        loadAlerts();
+    }
+
+    document.getElementById('levelFilter').addEventListener('change', loadAlerts);
+    loadAlerts();
+    setInterval(loadAlerts, 60000);
+</script>
+{% endblock %}

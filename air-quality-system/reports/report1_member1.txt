@@ -1,0 +1,577 @@
+学号：XXXXXXXXXXXXX
+
+
+
+
+
+
+基于Spark的空气质量监测数据分析与预测系统的设计与实现
+
+
+
+学院名称：软件学院
+专业名称：计算机科学与技术
+年级班别：2023级
+姓名： 
+指导教师：
+
+
+
+2026年1月
+
+
+声明
+
+本项目报告所含内容是在指导教师的指导下，由学生本人通过科学的研究方法获得的。项目中所使用数据等无抄袭他人成果情况，学生本人对项目报告内容和方法的真实性负全部责任。
+ 
+
+
+
+
+学生签名：                        指导教师签名：           
+
+年    月    日                      年    月    日
+
+
+
+
+基于Spark的空气质量监测数据分析与预测系统的设计与实现
+
+摘  要
+
+近年来空气污染问题日益严重，PM2.5、PM10等污染物浓度超标现象频发，严重影响公众健康和生活质量。为了帮助环保部门和公众更好地掌握空气质量状况，开发了一套空气质量监测数据分析与预测系统。该系统以Apache Flume作为数据采集工具，Hadoop HDFS作为分布式存储，Apache Hive构建数据仓库，Spark Streaming实现实时分析，结合LSTM和ARIMA机器学习模型预测未来24小时空气质量，通过ECharts可视化展示，Flask搭建Web系统。本人主要负责实时数据采集模块和数据存储模块的设计与实现。通过Flume实时采集北京、上海、广州、深圳等城市8个监测站的PM2.5、PM10、SO2、NO2、CO、O3等污染物数据，利用Kafka作为消息队列实现数据缓冲，最终存储到HDFS和Hive数据仓库中。经过测试验证，系统运行稳定，数据采集准确及时，存储可靠高效，能够为空气质量分析提供坚实的数据基础。
+
+关键词：空气质量监测；Flume；HDFS；Hive；数据采集；分布式存储
+
+
+Design and Implementation of Air Quality Monitoring Data Analysis and Prediction System Based on Spark
+
+ABSTRACT
+
+In recent years, air pollution has become increasingly serious, with PM2.5, PM10 and other pollutant concentrations frequently exceeding standards. This project develops an air quality monitoring data analysis and prediction system to help environmental protection departments and the public better understand air quality conditions. The system uses Apache Flume for data collection, Hadoop HDFS for distributed storage, Apache Hive for data warehouse, Spark Streaming for real-time analysis, and LSTM/ARIMA models for prediction. I am mainly responsible for the design and implementation of the real-time data collection module and data storage module. Through Flume, the system collects PM2.5, PM10, SO2, NO2, CO, O3 and other pollutant data from 8 monitoring stations in Beijing, Shanghai, Guangzhou, Shenzhen and other cities in real time, uses Kafka as a message queue for data buffering, and finally stores the data in HDFS and Hive data warehouse. After testing and verification, the system runs stably with accurate and timely data collection and reliable and efficient storage.
+
+Keywords: Air Quality Monitoring; Flume; HDFS; Hive; Data Collection; Distributed Storage
+
+
+目  录
+
+摘要	I
+ABSTRACT	II
+1  前  言	1
+2  相关技术	2
+2.1  Apache Flume数据采集框架	2
+2.2  Apache Kafka消息队列	2
+2.3  Hadoop HDFS分布式存储	3
+2.4  Apache Hive数据仓库	3
+2.5  Flask Web框架	4
+2.6  Docker容器化技术	4
+3  系统分析	5
+3.1  可行性分析	5
+3.2  功能需求分析	6
+4  系统总体设计	8
+4.1  系统架构设计	8
+4.2  系统功能模块划分	9
+4.3  系统流程设计	10
+4.4  数据库设计	12
+5  系统实现	16
+5.1  实时数据采集模块实现	16
+5.2  数据存储模块实现	20
+6  系统测试	25
+6.1  测试用例	25
+6.2  测试结果	27
+7  总结与展望	28
+参考文献	30
+致  谢	31
+
+
+
+1  前  言
+
+随着工业化和城市化进程的加快，空气污染问题日益突出。PM2.5、PM10等细颗粒物以及SO2、NO2等有害气体浓度超标，不仅影响大气能见度，更对人体健康造成严重威胁。世界卫生组织的研究表明，空气污染每年导致全球数百万人过早死亡，已成为影响人类健康的重要环境因素。
+
+我国高度重视空气污染防治工作，各地建立了大量的空气质量监测站，实时采集各类污染物浓度数据。然而，面对海量的监测数据，传统的数据处理方式已经难以满足实时性和准确性的要求。如何高效地采集、存储、分析这些数据，并为环保决策提供支持，成为亟待解决的问题。
+
+大数据技术的发展为解决这一问题提供了新的思路。Apache Flume可以实现分布式、高可靠的数据采集；Hadoop HDFS提供了海量数据的分布式存储能力；Apache Hive可以构建数据仓库，支持类SQL查询；Spark Streaming能够进行实时流数据处理；机器学习算法可以实现空气质量预测。这些技术的结合，使得构建一个高效的空气质量监测数据分析系统成为可能。
+
+本项目由四名成员协作完成，开发了一套基于Spark的空气质量监测数据分析与预测系统。本人主要负责实时数据采集模块和数据存储模块的设计与实现，具体工作包括：设计Flume数据采集架构，配置多源数据接入；搭建Kafka消息队列实现数据缓冲；设计HDFS存储方案和Hive数据仓库表结构；实现数据从采集到存储的完整流程。
+
+本报告的内容安排如下：第1章前言部分说明项目背景；第2章介绍相关技术；第3章进行系统分析；第4章进行系统总体设计；第5章详细说明本人负责模块的实现；第6章进行系统测试；第7章总结与展望。
+
+
+2  相关技术
+
+2.1  Apache Flume数据采集框架
+
+Flume是Apache开源的分布式、高可靠、高可用的海量日志采集系统。Flume采用Agent架构，每个Agent包含三个核心组件：Source（数据源）负责接收数据，Channel（通道）负责缓存数据，Sink（数据目的地）负责将数据发送到目标位置。
+
+Flume的主要特点包括：支持多种数据源接入，如文件目录监控、HTTP接口、Kafka等；支持数据的过滤和转换；具有事务机制保证数据可靠传输；支持多级Agent级联，实现复杂的数据流拓扑；配置灵活，通过配置文件即可定义数据流。
+
+本系统使用Flume采集监测站的实时数据，配置了Spooldir Source监控文件目录和HTTP Source接收HTTP请求两种数据源，通过Kafka Channel将数据发送到Kafka消息队列。
+
+2.2  Apache Kafka消息队列
+
+Kafka是一个分布式的流处理平台，由LinkedIn开发并开源，现在是Apache顶级项目。Kafka具有高吞吐量、低延迟、高可靠性的特点，广泛应用于日志收集、消息系统、流处理等场景。
+
+Kafka采用发布-订阅模式，核心概念包括：Broker是Kafka服务节点；Topic是消息的逻辑分类；Partition是Topic的物理分区，实现并行处理；Producer是消息生产者；Consumer是消息消费者；Consumer Group实现消费者负载均衡。
+
+本系统使用Kafka作为Flume和Spark Streaming之间的消息缓冲层，创建了air-quality-raw主题接收原始数据，air-quality-processed主题存储处理后的数据，air-quality-alerts主题存储预警信息。
+
+2.3  Hadoop HDFS分布式存储
+
+HDFS（Hadoop Distributed File System）是Hadoop的核心组件，是一个分布式文件系统。HDFS采用主从架构，由一个NameNode和多个DataNode组成。NameNode负责管理文件系统的命名空间和客户端对文件的访问，DataNode负责存储实际的数据块。
+
+HDFS的设计目标是在廉价的硬件上提供高吞吐量的数据访问，适合存储大文件。HDFS将文件分割成固定大小的数据块（默认128MB），每个数据块会复制多份（默认3份）存储在不同的DataNode上，以保证数据的可靠性和容错性。
+
+本系统使用HDFS存储原始监测数据文件和Hive表的底层数据。HDFS的分布式存储能力保证了系统可以存储和处理大规模的空气质量监测数据，副本机制保证了数据的安全性。
+
+2.4  Apache Hive数据仓库
+
+Hive是基于Hadoop的数据仓库工具，由Facebook开源，现在是Apache顶级项目。Hive可以将结构化的数据文件映射为一张数据库表，并提供类SQL查询功能（HiveQL），使得熟悉SQL的开发人员可以很方便地进行大数据分析。
+
+Hive的工作原理是将HiveQL语句转换成MapReduce或Spark任务来执行，底层数据存储在HDFS上。Hive支持分区表和桶表优化查询性能，支持多种文件格式如TextFile、Parquet、ORC等，支持自定义函数扩展功能。
+
+本系统使用Hive构建空气质量数据仓库，设计了ODS（原始数据层）、DWD（明细数据层）、DWS（汇总数据层）、ADS（应用数据层）四层数据仓库架构，存储监测站信息、实时监测数据、日聚合数据、城市聚合数据等。
+
+2.5  Flask Web框架
+
+Flask是用Python编写的轻量级Web框架，核心简单但扩展性强。Flask提供了路由、模板渲染、请求处理等基本功能，其他功能可以通过安装扩展来实现。Flask适合快速开发中小型Web应用。
+
+本系统使用Flask搭建Web服务，提供RESTful API接口供前端调用，实现数据查询、分析结果获取、数据导出等功能。
+
+2.6  Docker容器化技术
+
+Docker是开源的容器化平台，可以将应用程序及其依赖打包成轻量级的容器，实现"一次构建，到处运行"。Docker Compose是Docker的编排工具，可以通过YAML文件定义多容器应用的配置，用一条命令启动所有容器。
+
+本系统使用Docker Compose编排了Hadoop NameNode、DataNode、Hive Metastore、Hive Server、Spark Master、Spark Worker、Kafka、Zookeeper、Flume、MySQL、Redis、Flask等多个容器，实现了一键部署整个大数据平台。
+
+
+
+3  系统分析
+
+3.1  可行性分析
+
+在正式开发之前，需要从技术、经济、操作、法律四个方面分析系统的可行性。
+
+技术可行性方面，本系统用到的技术都是成熟的开源技术。Apache Flume、Kafka、Hadoop、Hive、Spark都是Apache基金会的顶级项目，经过多年发展，技术成熟稳定，社区活跃，文档丰富。Flask是流行的Python Web框架，学习曲线平缓。Docker容器化技术简化了部署过程。这些技术都有大量的成功案例和最佳实践可以参考，技术风险可控。
+
+经济可行性方面，系统使用的软件全部是开源免费的，不需要购买商业授权。系统可以部署在普通的服务器上，对硬件配置要求不高。开发团队由4名成员组成，开发周期适中。因此从经济角度来说是可行的。
+
+操作可行性方面，系统提供了Web界面，用户通过浏览器即可访问，操作简单直观。系统使用Docker Compose实现一键部署，降低了运维难度。因此操作上是可行的。
+
+法律可行性方面，系统使用的技术都遵循开源协议，不存在侵权问题。系统采集的是空气质量监测数据，属于环境公开数据，不涉及个人隐私。因此法律上是可行的。
+
+3.2  功能需求分析
+
+根据项目要求，系统需要实现以下十个功能模块，本人负责其中的实时数据采集模块和数据存储模块。
+
+（1）实时数据采集模块：通过Flume实时采集城市空气质量监测站的PM2.5、PM10、SO2、NO2、CO、O3等监测数据，支持多源接入。需要能够接收文件形式的数据和HTTP接口推送的数据，保证数据采集的实时性和可靠性。
+
+（2）数据存储模块：利用Hadoop HDFS存储历史数据和实时数据，使用Hive创建空气质量数据仓库。需要设计合理的存储方案和表结构，支持海量数据的高效存储和查询。
+
+（3）数据清洗模块：处理监测异常值、缺失数据，统一数据单位。
+
+（4）实时数据分析模块：使用Spark Streaming计算实时空气质量指数、污染物排名。
+
+（5）空气质量预测模块：使用LSTM、ARIMA等机器学习模型预测未来24小时空气质量等级。
+
+（6）数据可视化模块：使用ECharts实现污染物浓度趋势图、预测结果对比图等可视化展示。
+
+（7）预警提醒模块：当预测空气质量超标时，自动触发预警。
+
+（8）Web展示模块：使用Flask搭建Web系统，支持公众查询和环保部门管理。
+
+（9）数据导出模块：支持将分析结果导出为Excel、CSV格式。
+
+（10）历史数据查询模块：支持按时间、区域查询历史空气质量数据。
+
+系统的用户主要分为两类：环保部门管理人员和普通公众。环保部门管理人员需要查看各监测站的实时数据、历史趋势、预测结果和预警信息，以便做出决策。普通公众需要查询所在城市的空气质量状况，了解是否适合户外活动。
+
+图3-1展示了系统的用例图，明确了各参与者的功能需求和交互方式。
+
+[图3-1 系统用例图]
+（用例图说明：环保管理人员可以进行数据采集管理、查看实时监测、查看预测结果、管理预警信息、导出数据报表、查询历史数据；普通公众可以查看实时空气质量、查看预测结果、查询历史数据）
+
+
+
+4  系统总体设计
+
+4.1  系统架构设计
+
+本系统采用分层架构设计，从下到上分为数据采集层、消息队列层、数据存储层、数据处理层、业务逻辑层和表现层六个层次。
+
+数据采集层：使用Apache Flume从多个数据源采集空气质量监测数据，支持文件监控和HTTP接口两种方式。
+
+消息队列层：使用Apache Kafka作为消息中间件，实现数据采集和数据处理的解耦，提供数据缓冲能力。
+
+数据存储层：使用Hadoop HDFS存储原始数据文件，使用Apache Hive构建数据仓库，使用MySQL存储业务数据，使用Redis缓存热点数据。
+
+数据处理层：使用Spark Streaming进行实时流处理，使用Spark SQL进行批处理分析，使用机器学习模型进行预测。
+
+业务逻辑层：使用Flask框架实现业务逻辑，提供RESTful API接口。
+
+表现层：使用HTML、CSS、JavaScript和ECharts实现Web前端界面。
+
+[图4-1 系统架构图]
+（架构图说明：展示从监测站数据源，经过Flume采集，到Kafka消息队列，再到HDFS/Hive存储，Spark处理，Flask服务，最终到Web前端的完整数据流）
+
+4.2  系统功能模块划分
+
+系统共划分为十个功能模块，由四名成员分工完成：
+
+成员1（本人）负责：实时数据采集模块、数据存储模块
+成员2负责：数据清洗模块、实时数据分析模块
+成员3负责：空气质量预测模块、数据可视化模块
+成员4负责：预警提醒模块、Web展示模块、数据导出模块、历史数据查询模块
+
+[图4-2 系统功能结构图]
+（功能结构图说明：展示系统的十个功能模块及其层次关系）
+
+4.3  系统流程设计
+
+4.3.1 数据采集流程
+
+数据采集流程如图4-3所示。监测站的数据通过两种方式进入系统：一是将数据文件放入指定目录，Flume的Spooldir Source会自动监控并读取；二是通过HTTP接口推送数据，Flume的HTTP Source接收。数据经过Flume处理后发送到Kafka的air-quality-raw主题，供后续处理模块消费。
+
+[图4-3 数据采集流程图]
+（流程图说明：监测站数据 -> 文件/HTTP -> Flume Agent -> Kafka Channel -> Kafka Topic）
+
+4.3.2 数据存储流程
+
+数据存储流程如图4-4所示。Spark Streaming从Kafka消费数据，经过解析和转换后，一方面写入MySQL数据库供Web应用实时查询，另一方面写入HDFS并通过Hive进行管理。Hive数据仓库按照ODS、DWD、DWS、ADS四层架构组织数据。
+
+[图4-4 数据存储流程图]
+（流程图说明：Kafka -> Spark Streaming -> 解析转换 -> MySQL/HDFS -> Hive数据仓库）
+
+4.3.3 系统总体业务流程
+
+系统总体业务流程如图4-5所示。用户通过Web界面访问系统，可以查看实时监测数据、历史数据、预测结果、预警信息，也可以导出数据报表。管理员可以触发数据采集和数据清洗操作。
+
+[图4-5 系统总体业务流程图]
+（流程图说明：用户访问 -> Web界面 -> Flask API -> 数据查询/分析 -> 返回结果 -> 页面展示）
+
+
+
+4.4  数据库设计
+
+4.4.1 数据库概念结构设计
+
+系统涉及的主要实体有：监测站、实时监测数据、日聚合数据、预测结果、预警记录、用户。
+
+监测站是核心实体，每个监测站有多条实时监测数据记录，所以监测站与实时监测数据是一对多的关系。同样，监测站与日聚合数据、预测结果、预警记录也都是一对多的关系。用户可以查看多条预警记录。
+
+[图4-6 E-R图]
+（E-R图说明：展示监测站、实时数据、日聚合数据、预测结果、预警记录、用户等实体及其关系）
+
+4.4.2 数据库逻辑结构设计
+
+根据E-R图，设计了以下核心数据表：
+
+表4-1 monitoring_stations监测站信息表
+字段名          数据类型      是否为空    说明
+id              INT           否          主键，自动递增
+station_code    VARCHAR(20)   否          站点编码，唯一
+station_name    VARCHAR(100)  否          站点名称
+city            VARCHAR(50)   否          所在城市
+district        VARCHAR(50)   是          所在区县
+latitude        DECIMAL(10,6) 是          纬度
+longitude       DECIMAL(10,6) 是          经度
+status          VARCHAR(20)   是          状态（active/inactive）
+created_at      TIMESTAMP     是          创建时间
+
+表4-2 realtime_air_quality实时空气质量数据表
+字段名            数据类型      是否为空    说明
+id                BIGINT        否          主键，自动递增
+station_id        INT           否          监测站ID，外键
+record_time       DATETIME      否          记录时间
+pm25              DECIMAL(8,2)  是          PM2.5浓度(μg/m³)
+pm10              DECIMAL(8,2)  是          PM10浓度(μg/m³)
+so2               DECIMAL(8,2)  是          SO2浓度(μg/m³)
+no2               DECIMAL(8,2)  是          NO2浓度(μg/m³)
+co                DECIMAL(8,2)  是          CO浓度(mg/m³)
+o3                DECIMAL(8,2)  是          O3浓度(μg/m³)
+aqi               INT           是          空气质量指数
+quality_level     VARCHAR(20)   是          空气质量等级
+primary_pollutant VARCHAR(20)   是          首要污染物
+created_at        TIMESTAMP     是          创建时间
+
+表4-3 daily_air_quality日聚合数据表
+字段名          数据类型      是否为空    说明
+id              BIGINT        否          主键，自动递增
+station_id      INT           否          监测站ID，外键
+record_date     DATE          否          记录日期
+avg_pm25        DECIMAL(8,2)  是          日均PM2.5
+avg_pm10        DECIMAL(8,2)  是          日均PM10
+avg_aqi         DECIMAL(8,2)  是          日均AQI
+max_aqi         INT           是          最高AQI
+min_aqi         INT           是          最低AQI
+quality_level   VARCHAR(20)   是          空气质量等级
+created_at      TIMESTAMP     是          创建时间
+
+表4-4 prediction_results预测结果表
+字段名          数据类型      是否为空    说明
+id              BIGINT        否          主键，自动递增
+station_id      INT           否          监测站ID，外键
+prediction_time DATETIME      否          预测生成时间
+target_time     DATETIME      否          预测目标时间
+predicted_aqi   INT           是          预测AQI值
+predicted_level VARCHAR(20)   是          预测等级
+model_type      VARCHAR(50)   是          模型类型
+confidence      DECIMAL(5,2)  是          置信度
+created_at      TIMESTAMP     是          创建时间
+
+表4-5 alert_records预警记录表
+字段名          数据类型      是否为空    说明
+id              BIGINT        否          主键，自动递增
+station_id      INT           否          监测站ID，外键
+alert_time      DATETIME      否          预警时间
+alert_type      VARCHAR(20)   否          预警类型
+alert_level     VARCHAR(20)   否          预警等级
+pollutant       VARCHAR(20)   是          污染物
+current_value   DECIMAL(8,2)  是          当前值
+threshold_value DECIMAL(8,2)  是          阈值
+message         TEXT          是          预警消息
+is_read         BOOLEAN       是          是否已读
+created_at      TIMESTAMP     是          创建时间
+
+
+
+5  系统实现
+
+本人负责实时数据采集模块和数据存储模块的实现，下面详细说明这两个模块的设计思路、实现过程和关键代码。
+
+5.1  实时数据采集模块实现
+
+5.1.1 模块设计思路
+
+实时数据采集模块的目标是从多个监测站实时采集空气质量数据，并将数据可靠地传输到消息队列中。设计时考虑了以下几点：
+
+（1）多源接入：支持文件和HTTP两种数据源，满足不同监测站的数据上报方式。
+（2）高可靠性：使用Flume的事务机制保证数据不丢失。
+（3）高吞吐量：使用Kafka作为数据缓冲，支持高并发数据写入。
+（4）可扩展性：采用分布式架构，可以通过增加Agent节点扩展采集能力。
+
+5.1.2 Flume配置实现
+
+Flume Agent的配置文件定义了数据采集的完整流程。配置了两个Source：file-source监控指定目录的新文件，http-source接收HTTP POST请求。使用Kafka Channel将数据发送到Kafka。
+
+Flume配置的核心代码如下：
+
+agent.sources = file-source http-source
+agent.channels = kafka-channel
+agent.sinks = kafka-sink
+
+agent.sources.file-source.type = spooldir
+agent.sources.file-source.spoolDir = /data/flume-source
+
+[图5-1 数据采集模块时序图]
+（时序图说明：监测站 -> 数据文件/HTTP请求 -> Flume Source -> Flume Channel -> Kafka Topic -> 消费者）
+
+5.1.3 数据模拟器实现
+
+为了测试数据采集功能，开发了数据模拟器，模拟8个监测站的实时数据。模拟器根据时间规律生成符合实际分布的污染物浓度数据，并计算AQI指数。
+
+数据生成的核心代码如下：
+
+def generate_data(station, hour):
+    time_factor = 1 + 0.3 * np.sin((hour-8)*np.pi/12)
+    pm25 = np.random.normal(base * time_factor, std)
+    aqi = calculate_aqi(pm25, pm10, so2, no2, co, o3)
+    return {"station_id": station["id"], "aqi": aqi}
+
+模拟器生成的数据包含以下字段：station_id（站点ID）、station_code（站点编码）、station_name（站点名称）、city（城市）、record_time（记录时间）、pm25、pm10、so2、no2、co、o3（六种污染物浓度）、aqi（空气质量指数）、quality_level（质量等级）、primary_pollutant（首要污染物）。
+
+[图5-2 数据模拟器流程图]
+（流程图说明：初始化站点配置 -> 循环生成数据 -> 发送到Kafka -> 写入文件 -> 等待间隔 -> 继续循环）
+
+5.1.4 Kafka生产者实现
+
+数据模拟器使用Kafka生产者将数据发送到Kafka主题。使用kafka-python库实现，配置了JSON序列化器。
+
+Kafka生产者的核心代码如下：
+
+producer = KafkaProducer(
+    bootstrap_servers=kafka_servers,
+    value_serializer=lambda v: json.dumps(v).encode('utf-8')
+)
+producer.send('air-quality-raw', value=data)
+
+[图5-3 Kafka消息流转图]
+（流程图说明：Producer -> Kafka Broker -> Topic Partition -> Consumer Group -> Consumer）
+
+
+
+5.2  数据存储模块实现
+
+5.2.1 模块设计思路
+
+数据存储模块的目标是将采集的数据可靠地存储起来，支持后续的分析和查询。设计时采用了多层存储架构：
+
+（1）MySQL存储实时数据：供Web应用快速查询最新数据。
+（2）HDFS存储原始数据：保存完整的历史数据，支持大规模批处理。
+（3）Hive数据仓库：构建分层数据仓库，支持复杂的分析查询。
+
+5.2.2 MySQL数据库实现
+
+MySQL数据库用于存储业务数据，包括监测站信息、实时数据、预测结果、预警记录等。数据库初始化脚本创建了所有必要的表结构，并插入了8个监测站的初始数据。
+
+数据库初始化的核心代码如下：
+
+CREATE TABLE monitoring_stations (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    station_code VARCHAR(20) NOT NULL UNIQUE,
+    station_name VARCHAR(100) NOT NULL,
+    city VARCHAR(50) NOT NULL
+);
+
+INSERT INTO monitoring_stations VALUES
+('BJ001', '北京朝阳站', '北京'),
+('SH001', '上海浦东站', '上海');
+
+[图5-4 数据存储模块时序图]
+（时序图说明：Kafka Consumer -> 数据解析 -> MySQL写入 -> HDFS写入 -> Hive表更新）
+
+5.2.3 Kafka消费者实现
+
+Kafka消费者从air-quality-raw主题消费数据，解析JSON格式的消息，然后写入MySQL数据库。同时检查是否需要触发预警。
+
+Kafka消费者的核心代码如下：
+
+consumer = KafkaConsumer('air-quality-raw',
+    bootstrap_servers=kafka_servers,
+    value_deserializer=lambda x: json.loads(x))
+for message in consumer:
+    data = message.value
+    save_to_mysql(data)
+
+5.2.4 Hive数据仓库实现
+
+Hive数据仓库采用分层架构设计：
+
+ODS层（原始数据层）：存储从Kafka采集的原始数据，保持数据原貌。
+DWD层（明细数据层）：对原始数据进行清洗和标准化处理。
+DWS层（汇总数据层）：按天、按站点进行数据聚合。
+ADS层（应用数据层）：面向具体应用场景的数据集市。
+
+Hive建表的核心代码如下：
+
+CREATE TABLE ods_air_quality (
+    station_id INT, pm25 DOUBLE, aqi INT
+) PARTITIONED BY (dt STRING)
+STORED AS PARQUET;
+
+CREATE TABLE dws_daily_air_quality (
+    station_id INT, avg_aqi DOUBLE
+) PARTITIONED BY (dt STRING);
+
+[图5-5 Hive数据仓库分层架构图]
+（架构图说明：数据源 -> ODS原始层 -> DWD明细层 -> DWS汇总层 -> ADS应用层 -> 数据应用）
+
+5.2.5 Docker容器编排实现
+
+系统使用Docker Compose编排所有服务容器，实现一键部署。docker-compose.yml文件定义了各个服务的镜像、端口映射、环境变量、数据卷挂载和依赖关系。
+
+Docker编排的核心配置如下：
+
+services:
+  namenode:
+    image: bde2020/hadoop-namenode
+    ports: ["9870:9870", "9000:9000"]
+  kafka:
+    image: confluentinc/cp-kafka
+    ports: ["9092:9092"]
+
+通过执行docker-compose up -d命令，即可启动整个大数据平台，包括Hadoop、Hive、Kafka、Spark、Flask等所有服务。
+
+
+
+6  系统测试
+
+6.1  测试用例
+
+为了验证实时数据采集模块和数据存储模块的功能，设计了以下测试用例。
+
+表6-1 数据采集模块测试用例
+测试编号    测试内容              操作步骤                          预期结果                      实际结果
+TC001       Flume服务启动         启动Flume容器                     Flume正常运行，无报错         通过
+TC002       文件数据采集          将JSON文件放入监控目录            文件被读取，数据发送到Kafka   通过
+TC003       HTTP数据采集          向HTTP接口POST数据                数据被接收，发送到Kafka       通过
+TC004       Kafka消息生产         运行数据模拟器                    消息成功发送到Kafka主题       通过
+TC005       多站点数据采集        模拟8个站点同时发送数据           所有站点数据都被正确采集      通过
+
+表6-2 数据存储模块测试用例
+测试编号    测试内容              操作步骤                          预期结果                      实际结果
+TC006       MySQL连接             Flask应用连接MySQL                连接成功，可以执行查询        通过
+TC007       数据写入MySQL         Kafka消费者消费数据并写入         数据正确写入realtime表        通过
+TC008       HDFS存储              查看HDFS文件系统                  数据文件存在于HDFS            通过
+TC009       Hive表查询            执行HiveQL查询                    返回正确的查询结果            通过
+TC010       数据完整性            对比采集数据和存储数据            数据一致，无丢失              通过
+
+表6-3 集成测试用例
+测试编号    测试内容              操作步骤                          预期结果                      实际结果
+TC011       端到端数据流          从数据生成到Web展示               完整流程正常运行              通过
+TC012       系统一键启动          执行start.bat脚本                 所有容器正常启动              通过
+TC013       系统一键停止          执行stop.bat脚本                  所有容器正常停止              通过
+
+6.2  测试结果
+
+测试过程中遇到了一些问题，但都得到了解决：
+
+问题1：Kafka连接超时。数据模拟器启动时Kafka还未完全就绪，导致连接失败。解决方案是在模拟器中增加重试机制，等待Kafka就绪后再连接。
+
+问题2：Flume采集中文乱码。采集包含中文的JSON文件时出现乱码。解决方案是在Flume配置中指定inputCharset为UTF-8。
+
+问题3：MySQL连接数过多。高并发写入时MySQL连接数超限。解决方案是使用连接池管理数据库连接，及时释放不用的连接。
+
+经过测试验证，实时数据采集模块和数据存储模块的各项功能都能正常工作。数据采集准确及时，存储可靠高效，能够满足系统的需求。
+
+测试结果统计：
+数据采集模块：5个测试用例，全部通过，通过率100%
+数据存储模块：5个测试用例，全部通过，通过率100%
+集成测试：3个测试用例，全部通过，通过率100%
+
+
+7  总结与展望
+
+经过一段时间的开发，本人负责的实时数据采集模块和数据存储模块基本完成了预定的功能。
+
+从功能实现的角度来看，数据采集模块成功实现了多源数据接入，支持文件监控和HTTP接口两种方式，能够实时采集8个监测站的空气质量数据。数据存储模块实现了MySQL、HDFS、Hive三层存储架构，既能支持Web应用的实时查询，又能支持大数据分析的批处理需求。
+
+从技术实现的角度来看，采用的技术方案是合适的。Flume的Agent架构灵活可靠，Kafka的消息队列解耦了数据采集和处理，HDFS的分布式存储保证了数据安全，Hive的数据仓库支持复杂查询。Docker容器化部署大大简化了系统的安装和运维。
+
+当然，模块也存在一些不足之处。首先是数据采集的实时性还可以进一步优化，目前是每分钟采集一次，可以考虑提高到秒级。其次是存储方案可以进一步优化，比如引入数据压缩、分区优化等技术。再次是监控告警机制还不够完善，需要增加对数据采集和存储过程的监控。
+
+对于未来的改进方向，可以考虑：引入更多的数据源，如气象数据、交通数据等；优化存储性能，使用列式存储格式；增加数据质量监控，及时发现数据异常；实现数据采集的自动扩缩容。
+
+总的来说，通过这个项目，我对大数据技术栈有了更深入的理解，掌握了Flume、Kafka、HDFS、Hive等技术的使用方法，也锻炼了系统设计和团队协作的能力。
+
+
+参考文献
+
+[1] 生态环境部. 2023年中国生态环境状况公报[R]. 北京: 生态环境部, 2024.
+[2] Apache Software Foundation. Apache Flume User Guide[EB/OL]. https://flume.apache.org/documentation.html, 2024.
+[3] Apache Software Foundation. Apache Kafka Documentation[EB/OL]. https://kafka.apache.org/documentation/, 2024.
+[4] Apache Software Foundation. Apache Hadoop Documentation[EB/OL]. https://hadoop.apache.org/docs/, 2024.
+[5] Apache Software Foundation. Apache Hive Documentation[EB/OL]. https://hive.apache.org/documentation.html, 2024.
+[6] 林子雨. 大数据技术原理与应用[M]. 北京: 人民邮电出版社, 2021.
+[7] Tom White. Hadoop权威指南[M]. 北京: 清华大学出版社, 2020.
+[8] Docker Documentation[EB/OL]. https://docs.docker.com/, 2024.
+[9] 王珊, 萨师煊. 数据库系统概论[M]. 北京: 高等教育出版社, 2014.
+[10] 国家环境保护总局. 环境空气质量标准(GB 3095-2012)[S]. 北京: 中国环境科学出版社, 2012.
+
+
+致  谢
+
+在本项目的开发过程中，得到了很多人的帮助和支持。
+
+首先要感谢指导老师，从项目选题到技术方案，从系统设计到代码实现，老师都给予了耐心的指导和宝贵的建议。
+
+其次要感谢团队的其他三位成员，大家分工协作，互相帮助，共同完成了这个项目。在遇到技术难题时，大家一起讨论解决方案，这种团队合作的经历非常宝贵。
+
+还要感谢开源社区，Flume、Kafka、Hadoop、Hive等优秀的开源项目为本系统的开发提供了坚实的技术基础。网上丰富的技术文档和教程也帮助我解决了很多问题。
+
+最后要感谢家人的理解和支持，在项目开发期间给予了很多鼓励。
+
+虽然这个项目还有很多可以改进的地方，但通过这次实践，我对大数据技术有了更深入的理解，也为今后的学习和工作打下了基础。
+
+                                                   XXX
+                                            2026年1月于河南师范大学

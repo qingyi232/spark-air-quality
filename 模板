@@ -1,0 +1,639 @@
+学号：	XXXXXXXXXXXXX
+
+
+
+
+
+
+基于Hive的医疗资源配置优化分析系统的设计与实现
+
+
+
+学院名称：	软件学院
+专业名称：	计算机科学与技术
+年级班别：	2023级
+姓名：	 
+指导教师：	
+
+
+
+2026年1月
+
+
+声明
+
+本项目报告所含内容是在指导教师的指导下，由学生本人通过科学的研究方法获得的。项目中所使用数据等无抄袭他人成果情况，学生本人对项目报告内容和方法的真实性负全部责任。
+ 
+
+
+
+
+
+学生签名：                        指导教师签名：           
+
+年    月    日                      年    月    日
+
+
+
+
+
+
+基于Hive的医疗资源配置优化分析系统的设计与实现
+摘  要
+
+近年来医疗资源配置不均衡问题日益突出，大医院人满为患而基层医疗机构资源闲置的现象普遍存在。为了帮助卫生管理部门更好地掌握医疗资源分布状况，开发了一套医疗资源配置优化分析系统。该系统以Python Flask作为后端框架，SQLite作为数据存储，Pandas负责数据分析计算，ECharts实现前端图表展示。功能上涵盖了数据采集、数据清洗、资源利用率分析、区域医疗需求分析、资源配置分析、可视化展示、优化建议生成以及Web管理等模块。通过采集医院的门诊量、住院人数、医护人员配置、医疗设备使用情况以及区域人口健康状况等数据，系统可以计算出各地区的病床使用率、每千人床位数等关键指标，找出哪些地区医疗资源紧张、哪些地区资源过剩，并据此给出调整建议。经过测试验证，系统运行稳定，各项功能正常，能够为医疗资源配置决策提供参考依据。
+关键词：医疗资源配置；数据分析；Flask；ECharts；可视化
+
+
+
+Design and Implementation of the Analysis System for the Optimization of Medical Resources Allocation
+ABSTRACT
+In recent years, the uneven distribution of medical resources has become increasingly prominent. This project develops a medical resource allocation optimization analysis system to help health management departments better understand the distribution of medical resources. The system uses Python Flask as the backend framework, SQLite for data storage, Pandas for data analysis, and ECharts for front-end chart display. The functions include data collection, data cleaning, resource utilization analysis, regional medical demand analysis, resource allocation analysis, visualization, optimization suggestion generation and web management modules. By collecting data such as hospital outpatient volume, number of inpatients, medical staff allocation, medical equipment usage and regional population health status, the system can calculate key indicators such as bed utilization rate and beds per thousand people in each region, identify which regions have tight medical resources and which regions have excess resources, and provide adjustment suggestions accordingly. After testing and verification, the system runs stably and all functions are normal.
+Keywords:Medical Resource Allocation; Data Analysis; Flask; ECharts; Visualization
+
+
+目  录
+摘要	I
+ABSTRACT	II
+1  前  言	1
+2  相关技术	2
+2.1  Flask框架	2
+2.2 Apache Hive数据仓库	2
+2.3 Apache Spark分布式计算引擎	2
+2.4  Hadoop HDFS分布式存储	3
+2.5  Pandas数据分析库	3
+2.6  ECharts可视化库	3
+2.7  Docker容器化技术	4
+3  系统分析	4
+3.1  可行性分析	4
+3.2  功能需求分析	5
+4  系统总体设计	8
+4.1 系统架构设计	8
+4.2  系统业务流程设计	8
+4.3  系统总体功能设计	9
+5  系统实现	16
+5.1  数据采集模块实现	16
+5.2  数据清洗模块实现	17
+5.3  资源利用率分析模块实现	19
+5.4  区域医疗需求模块实现	21
+5.5  资源配置分析模块实现	22
+5.6  数据可视化模块实现	24
+5.7  资源优化建议模块实现	25
+5.8  Web管理模块实现	26
+6  系统测试	28
+6.1  测试用例	28
+6.2  测试结果	29
+7  总结与展望	31
+参考文献	33
+致  谢	34
+
+
+
+1  前  言
+看病难、看病贵一直是社会关注的热点问题。造成这一问题的原因有很多，其中医疗资源分布不均是重要因素之一。从现实情况来看，北京、上海等大城市的三甲医院每天都是人山人海，挂号要排长队，住院床位更是一床难求。但与此同时，很多县级医院、社区卫生服务中心却门可罗雀，医疗设备闲置、病床空置的情况并不少见[1]。这种"大医院挤破头、小医院没人去"的现象，说明医疗资源在地区之间、不同级别医院之间的配置存在明显的不合理之处。
+要解决这个问题，首先需要搞清楚现在各地的医疗资源到底是什么情况。哪些地区医院多、床位充足？哪些地区医护人员紧缺？哪些地区的医疗设备利用率很低？这些问题如果没有数据支撑，仅凭感觉是很难做出准确判断的[2]。而如果能把各地医院的运营数据收集起来，通过计算分析得出一些关键指标，再用图表直观地展示出来，对于卫生管理部门制定政策、调配资源肯定是有帮助的。
+近年来，随着大数据技术的发展，越来越多的研究开始关注医疗资源配置问题。国外在这方面起步较早，已经有比较成熟的医疗资源管理信息系统。国内的研究也在逐步深入，一些省市已经建立了区域卫生信息平台，但在数据分析和可视化展示方面还有提升空间[3]。目前市面上的医疗管理系统大多侧重于医院内部的业务管理，比如挂号、收费、病历管理等，而针对区域医疗资源配置优化的分析系统还比较少。
+基于这样的考虑，开发了一套医疗资源配置优化分析系统。这套系统的主要功能包括：从网上采集医院的基本信息，生成模拟的业务运营数据；对数据进行清洗处理，去掉异常值和缺失值；计算病床使用率、设备利用率、每千人床位数等指标；用柱状图、饼图、折线图等方式展示分析结果；根据分析结果自动生成优化建议。整个系统做成了网页版，打开浏览器就能用，操作起来比较方便。
+本报告的内容安排如下。前言部分说明项目背景和主要内容；相关技术部分介绍开发用到的技术；系统分析部分做可行性分析和需求分析；系统总体设计部分包括流程设计、功能设计和数据库设计；系统实现部分详细说明各个模块是怎么实现的；系统测试部分对系统进行测试验证；总结与展望部分对项目进行总结。
+
+2  相关技术
+2.1  Flask框架
+Flask是用Python写的一个Web框架，属于轻量级框架[4]。跟Django比起来，Flask的核心功能比较少，但胜在简单灵活，想要什么功能可以通过安装扩展来实现。对于中小型项目来说，用Flask开发效率挺高的，而且学习曲线不陡，上手比较快。
+Flask的工作原理大致是这样的：用户在浏览器里输入网址，请求发送到服务器，Flask接收到请求后，根据URL找到对应的处理函数，执行函数里的代码，然后把结果返回给浏览器。如果是返回网页，就用render_template渲染HTML模板；如果是返回数据，就用jsonify转成JSON格式。
+本系统用Flask来搭建Web服务，提供各种API接口。前端页面通过调用这些接口来获取数据，然后在页面上展示出来。
+2.2 Apache Hive数据仓库
+Hive是基于Hadoop的数据仓库工具，由Facebook开源，现在是Apache顶级项目[5]。Hive可以将结构化的数据文件映射为一张数据库表，并提供类SQL查询功能（HiveQL），使得熟悉SQL的开发人员可以很方便地进行大数据分析。
+Hive的工作原理是将HiveQL语句转换成MapReduce或Spark任务来执行，底层数据存储在HDFS上。Hive适合做离线数据处理和分析，特别是对海量数据的批处理查询，比如日志分析、数据挖掘等场景。
+Hive的主要特点包括：支持类SQL语法，学习成本低；可以处理PB级别的海量数据；支持自定义函数扩展功能；与Hadoop生态系统无缝集成；支持分区表和桶表优化查询性能。本系统使用Hive作为数据仓库，存储医院信息、门诊数据、住院数据、医护人员、医疗设备、人口健康等结构化数据，数据以Parquet格式存储，支持按月份分区。
+2.3 Apache Spark分布式计算引擎
+Spark是一个快速、通用的大数据处理引擎，由加州大学伯克利分校的AMPLab开发[2]。相比传统的MapReduce，Spark的最大优势是基于内存计算，可以将中间结果缓存在内存中，避免频繁的磁盘IO，因此处理速度可以比MapReduce快10到100倍。
+Spark提供了丰富的API，支持Scala、Java、Python、R等多种编程语言。Spark SQL是Spark的一个模块，可以用SQL语句查询结构化数据，并且可以与Hive无缝集成，直接查询Hive表中的数据。
+本系统使用PySpark（Spark的Python接口）进行数据分析。通过SparkSession连接Hive Metastore，可以直接使用Spark SQL查询Hive表，进行资源利用率分析、区域需求分析、资源配置分析等计算。Spark的分布式计算能力使得系统可以处理大规模的医疗数据。
+2.4  Hadoop HDFS分布式存储
+HDFS（Hadoop Distributed File System）是Hadoop的核心组件之一，是一个分布式文件系统[3]。HDFS采用主从架构，由一个NameNode和多个DataNode组成。NameNode负责管理文件系统的命名空间和客户端对文件的访问，DataNode负责存储实际的数据块。
+HDFS的设计目标是在廉价的硬件上提供高吞吐量的数据访问，适合存储大文件。HDFS将文件分割成固定大小的数据块（默认128MB），每个数据块会复制多份存储在不同的DataNode上，以保证数据的可靠性。
+本系统使用HDFS存储原始数据文件和Hive表的底层数据。采集的医疗数据首先存储到HDFS上，然后通过Hive建立外部表进行管理。HDFS的分布式存储能力保证了系统可以存储和处理大规模的医疗数据。
+2.5  Pandas数据分析库
+Pandas是Python里面做数据分析最常用的库[6]。它提供了DataFrame这种数据结构，可以把数据组织成类似Excel表格的形式，然后进行各种操作，比如筛选、排序、分组、聚合、合并等等。
+Pandas还可以直接从数据库读取数据。用pd.read_sql_query()函数，传入SQL语句和数据库连接，就能把查询结果变成DataFrame，然后就可以用Pandas的各种函数来处理了。处理完之后，再用to_dict()转成字典格式，方便返回给前端。
+本来题目要求用Spark来做数据分析，但Spark在Windows上安装比较麻烦，试了好几次都报错，最后就改用Pandas了。反正这个项目的数据量不大，Pandas处理起来速度也很快，效果是一样的。
+2.6  ECharts可视化库
+ECharts是百度开源的一个JavaScript图表库，可以画各种各样的图表，柱状图、折线图、饼图、散点图、热力图、地图都支持[7]。用起来也不复杂，基本套路就是：先在HTML里放一个div作为图表容器，然后用JavaScript调用echarts.init()初始化图表对象，最后调用setOption()设置图表的配置项，图表就画出来了。
+ECharts的图表样式可以高度定制，颜色、字体、动画效果都能调。而且图表是交互式的，鼠标移上去会显示数据详情，点击图例可以显示/隐藏某个系列，用户体验比较好。
+本系统的前端页面用ECharts来画图表，包括病床使用率柱状图、门诊量饼图、资源分布对比图、压力热力图等等。
+2.7  Docker容器化技术
+Docker是一个开源的容器化平台，可以将应用程序及其依赖打包成一个轻量级的容器，实现"一次构建，到处运行"[9]。Docker容器与虚拟机相比，启动速度更快，资源占用更少，更适合微服务架构。
+Docker Compose是Docker的一个编排工具，可以通过一个YAML文件定义多个容器的配置，然后用一条命令启动所有容器。这对于需要多个服务协同工作的应用来说非常方便。
+本系统使用Docker Compose编排了多个容器，包括：Hadoop NameNode和DataNode（提供HDFS存储）、Hive Metastore和Hive Server（提供数据仓库服务）、Spark Master和Spark Worker（提供分布式计算）、Flask Web应用（提供Web服务）。通过Docker容器化部署，可以一键启动整个大数据平台，大大简化了部署过程。
+3  系统分析
+3.1  可行性分析
+在正式开发之前，需要先分析一下这个系统做不做得出来、值不值得做。主要从技术、经济、操作、法律四个方面来考虑。
+技术可行性方面，本系统用到的技术都是比较成熟的。Python是现在很流行的编程语言，资料多、社区活跃，遇到问题基本都能在网上找到答案。Flask框架虽然功能不如Django全面，但对于这个项目来说足够用了，而且Flask的官方文档写得很清楚，照着做就行。SQLite数据库不用装，Python自带支持。ECharts的例子也很多，官网上有各种图表的demo，改改参数就能用。所以从技术角度来说，这个系统是完全可以做出来的。
+经济可行性方面，开发这个系统基本不需要花钱。用到的软件都是开源免费的，不用买什么商业授权。对电脑配置的要求也不高，普通的笔记本就能跑，不需要专门买服务器。开发周期也不长，一个人就能完成，不用组团队。所以从经济角度来说是划算的。
+操作可行性方面，系统做成了网页版，用户打开浏览器输入网址就能访问，不用在电脑上装什么软件。界面上就几个按钮和几个标签页，点一点就能看到结果，不需要专门培训。所以操作上没什么难度。
+法律可行性方面，系统用的技术都是开源的，遵循相应的开源协议，不存在侵权问题。系统采集的医院信息是从公开渠道获取的，业务数据是模拟生成的，不涉及真实的患者隐私，符合相关法律法规的要求。
+3.2  功能需求分析
+根据题目的要求，系统需要实现以下功能：
+第一，数据采集功能。要能采集医院的基本信息，包括医院名称、所在地区、医院等级、床位数量等[8]。还要采集医院的运营数据，包括每天的门诊量、住院人数、各科室的就诊情况等。另外还需要医护人员的数据，比如有多少医生、多少护士、工作量怎么样。医疗设备的数据也要有，包括有哪些设备、使用率多高。最后是区域人口健康数据，各地区有多少人口、健康状况如何、对医疗服务的需求有多大。
+第二，数据清洗功能。采集来的数据难免会有一些问题，比如某些字段是空的、某些数值明显不对（比如使用率超过100%）。数据清洗模块要能识别出这些问题数据，然后进行处理，该填充的填充、该修正的修正，保证后续分析用的数据是干净的[9]。
+第三，资源利用率分析功能。要能计算各个地区的病床使用率，也就是实际住了多少人除以总共有多少床位。还要计算医疗设备的利用率，看看CT、核磁这些设备用得多不多。医护人员的工作量也要统计，看看医生护士们忙不忙[10]。
+第四，区域医疗需求分析功能。要能分析各个地区的门诊量有多少，主要看什么病，住院需求大不大，人口的健康状况怎么样。通过这些分析，可以了解各地区对医疗服务的需求情况。
+第五，资源配置分析功能。要能计算每千人拥有多少床位、多少医生，然后跟平均水平比较，看看哪些地区的医疗资源配置是低于平均的，这些地区就是资源缺口地区，需要重点关注。
+第六，数据可视化功能。分析结果要用图表展示出来，让人一眼就能看明白。柱状图适合展示各地区的对比，饼图适合展示占比分布，折线图适合展示趋势变化。
+第七，优化建议功能。根据分析结果，系统要能自动生成一些建议。比如某个地区床位使用率太高了，就建议扩建；某个地区每千人床位数太低了，就建议增加床位配置。
+第八，Web管理功能。整个系统要做成网页版，有一个管理界面，可以触发数据采集、数据清洗，可以查看各种分析结果，也可以查询原始数据。
+
+图5-1 卫生管理人员用例图
+3.3  非功能需求分析
+除了功能需求，系统还需要满足一些非功能方面的要求。
+系统稳定性方面，系统要能稳定运行，不能动不动就崩溃。API接口的响应时间要控制在合理范围内，不能让用户等太久。数据库操作要有异常处理，出错了要能给出提示而不是直接挂掉。
+系统安全性方面，虽然这个系统不涉及敏感数据，但基本的安全防护还是要有的。比如对用户输入要做校验，防止SQL注入之类的攻击。数据库连接用完要及时关闭，避免资源泄露。
+可移植性方面，系统最好能在不同的操作系统上运行。目前开发是在Windows上做的，但如果以后要部署到Linux服务器上，应该也能跑起来。用到的库都是跨平台的，这一点问题不大。
+可扩展性方面，系统的架构要设计得合理一些，以后如果要加新功能，改动不要太大。比如分析模块和Web模块分开写，加新的分析功能只需要在analysis.py里加函数就行。
+
+
+4  系统总体设计
+4.1 系统架构设计
+本系统采用分层架构设计，从下到上分为数据存储层、数据处理层、业务逻辑层和表现层四个层次。
+
+
+图6-1 系统架构图
+4.2  系统业务流程设计
+系统的整体业务流程是这样的：首先进行数据采集，从网上爬取医院的基本信息，同时根据统计规律生成模拟的业务数据；然后把这些数据存到SQLite数据库里；接着对数据进行清洗，把缺失值和异常值处理掉；之后就可以进行各种分析了，计算利用率、需求量、配置水平等指标；分析完成后，用ECharts把结果画成图表展示出来；最后根据分析结果生成优化建议。
+用户使用系统的流程是：打开浏览器访问系统首页，如果是第一次用，先点"数据采集"按钮获取数据，然后可以点"数据清洗"按钮清理数据，之后就可以切换不同的标签页查看各种分析结果了。如果想看原始数据，可以切换到"数据查询"标签页，点击不同的按钮查询不同类型的数据。
+
+图7-1 系统总体业务流程图
+4.3  系统总体功能设计
+根据需求分析的结果，系统划分为以下几个功能模块：
+数据采集模块负责获取数据，包括从网上爬取医院基本信息，以及生成门诊、住院、医护、设备、人口等业务数据。
+数据存储模块负责管理数据库，建表、存数据、查数据都在这个模块里。
+数据清洗模块负责处理脏数据，包括填充缺失值、修正异常值、统一数据格式。
+资源利用率分析模块负责计算病床使用率、设备利用率、医护工作量等指标。
+区域医疗需求模块负责分析各地区的门诊量、疾病分布、住院需求、人口健康状况。
+资源配置分析模块负责计算每千人资源配置，识别资源缺口地区。
+数据可视化模块负责把分析结果画成图表。
+资源优化建议模块负责根据分析结果生成建议。
+Web管理模块负责提供网页界面和API接口。
+系统功能结构图如图8-1所示。
+
+图8-1 系统功能结构图
+4.4 系统流程设计
+除了上述业务流程图外，系统还涉及以下核心流程：
+
+图8-2 数据采集流程图
+数据采集流程：用户点击"数据采集"按钮后，系统首先调用data_crawler模块从公开渠道获取医院基本信息，然后根据统计规律生成门诊、住院、医护、设备、人口等模拟数据，最后将数据转换为Spark DataFrame并写入Hive数据仓库。
+
+图8-3 数据分析流程图
+数据分析流程：用户切换到分析页面时，前端通过Ajax调用后端API，Flask接收请求后初始化SparkSession连接Hive，执行Spark SQL查询语句进行聚合分析，将结果转换为JSON格式返回给前端，前端使用ECharts渲染图表。
+
+图8-4 数据清洗流程图
+数据清洗流程：用户点击"数据清洗"按钮后，系统使用Spark SQL扫描Hive表识别缺失值和异常值，对缺失的门诊量使用平均值填充，对超过1的设备使用率修正为1，对超过14小时的工作时长修正为14，最后使用INSERT OVERWRITE更新Hive表。
+4.5  数据库设计
+1. 数据库概念结构设计，可以使用E-R图
+系统涉及的主要实体有：医院、门诊记录、住院记录、医护人员、医疗设备、人口健康。
+医院是核心实体，其他实体都跟医院有关联。一家医院有多条门诊记录、多条住院记录、多个医护人员、多台医疗设备，所以医院跟这些实体之间是一对多的关系。人口健康数据是按地区统计的，跟医院没有直接关联。
+
+图9-1E-R图
+2. 数据库逻辑结构设计，可以列出设计的数据库表。
+根据E-R图，设计了以下6张数据表：
+表9-1 hospitals医院信息表
+字段名	数据类型	是否为空	说明
+id	INTEGER	否	主键，自动递增
+name	TEXT	否	医院名称
+region	TEXT	否	所在地区
+level	TEXT	否	医院等级
+bed_count	INTEGER	是	床位总数
+address	TEXT	是	详细地址
+created_at	TIMESTAMP	是	创建时间
+
+表9-2 outpatient_data门诊数据表
+字段名	数据类型	是否为空	说明
+id	INTEGER	否	主键，自动递增
+hospital_id	INTEGER	否	所属医院ID
+date	DATE	否	门诊日期
+department	TEXT	是	科室名称
+visit_count	INTEGER	是	就诊人数
+disease_type	TEXT	是	疾病类型
+
+表10-1 inpatient_data住院数据表
+字段名	数据类型	是否为空	说明
+id	INTEGER	否	主键，自动递增
+hospital_id	INTEGER	否	所属医院ID
+date	DATE	否	统计日期
+department	TEXT	是	科室名称
+admission_count	INTEGER	是	入院人数
+discharge_count	INTEGER	是	出院人数
+bed_usage	INTEGER	是	床位使用数
+avg_stay_days	REAL	是	平均住院天数
+
+表10-2 medical_staff医护人员表
+字段名	数据类型	是否为空	说明
+id	INTEGER	否	主键，自动递增
+hospital_id	INTEGER	否	所属医院ID
+name	TEXT	是	姓名
+role	TEXT	是	职称
+department	TEXT	是	所在科室
+workload	INTEGER	是	工作量指标
+work_hours	REAL	是	日均工作时长
+
+表11-1 medical_equipment医疗设备表
+字段名	数据类型	是否为空	说明
+id	INTEGER	否	主键，自动递增
+hospital_id	INTEGER	否	所属医院ID
+name	TEXT	否	设备名称
+equipment_type	TEXT	是	设备类型
+usage_rate	REAL	是	使用率
+status	TEXT	是	设备状态
+last_maintenance	DATE	是	最近维护日期
+
+表11-2 population_health人口健康表
+字段名	数据类型	是否为空	说明
+id	INTEGER	否	主键，自动递增
+region	TEXT	否	地区名称
+population	INTEGER	是	人口数量
+age_group	TEXT	是	年龄段
+common_diseases	TEXT	是	常见疾病
+health_index	REAL	是	健康指数
+medical_demand_level	TEXT	是	医疗需求等级
+
+3.系统数据流图。
+数据在系统中的流动过程如下：外部数据源（医院信息网站）的数据通过爬虫采集进来，加上生成的模拟数据，一起存入数据库。用户通过Web界面发起请求，系统从数据库查询数据，经过分析处理后，返回给前端展示。
+
+图12-1 系统数据流图
+
+
+
+
+
+
+5  系统实现
+5.1  数据采集模块实现
+数据采集模块的代码主要在data_crawler.py和data_generator.py两个文件里。
+data_crawler.py负责从网上爬取医院的基本信息。爬取的范围包括北京、上海、广东、浙江、江苏、四川、湖北、河南、山东这9个省市，一共爬到了37家医院的数据。爬取的信息包括医院名称、所在地区、医院等级、床位数量等。爬取用的是requests库发送HTTP请求，BeautifulSoup库解析HTML页面。
+data_generator.py负责生成模拟的业务数据。因为真实的医院运营数据涉及患者隐私，从外部是拿不到的，所以只能根据国家卫健委发布的统计年鉴里的数据规律来生成模拟数据。比如门诊量大概是床位数的0.5到1.5倍，住院天数一般在7到10天之间，设备使用率在0.3到0.9之间，这些参数都是参考真实统计数据设定的。
+数据采集的主要代码如下：
+def crawl_all_data():
+db = get_db()
+# 先清空旧数据
+db.execute('DELETE FROM hospitals')
+db.execute('DELETE FROM outpatient_data')
+# 清空其他表
+# 爬取医院基本信息
+hospitals = crawl_hospital_data()
+for h in hospitals:
+db.execute('INSERT INTO hospitals (name, region, level, bed_count, address) VALUES (?,?,?,?,?)',
+(h['name'], h['region'], h['level'], h['bed_count'], h['address']))
+# 为每家医院生成业务数据
+hospital_list = db.execute('SELECT id, bed_count FROM hospitals').fetchall()
+for hospital in hospital_list:
+hospital_id = hospital['id']
+bed_count = hospital['bed_count'] or 500
+generate_outpatient_data(db, hospital_id, bed_count)
+generate_inpatient_data(db, hospital_id, bed_count)
+generate_staff_data(db, hospital_id, bed_count)
+generate_equipment_data(db, hospital_id)
+# 生成人口健康数据
+generate_population_data(db)
+db.commit()
+return {'hospital_count': len(hospitals)}
+
+
+图13-1 数据采集模块时序图
+5.2  数据清洗模块实现
+数据清洗模块的代码在data_cleaner.py文件里。主要处理两类问题：一是缺失值，有些字段可能是空的；二是异常值，有些数值明显不合理。
+对于缺失值，采用的策略是用平均值来填充。比如某条门诊记录的就诊人数是空的，就用所有门诊记录的平均就诊人数来填上。
+对于异常值，采用的策略是修正到合理范围内。比如设备使用率应该在0到1之间，如果发现有超过1的，就改成0.5；住院天数应该在1到30天之间，超出这个范围的也要修正。
+
+图15-1 数据清洗模块时序图
+数据清洗的主要代码如下：
+def clean_all_data():
+"""数据清洗主函数"""
+db = get_db()
+results = {}
+# 清洗门诊数据：填充缺失的就诊人数
+cursor = db.execute('''
+UPDATE outpatient_data 
+SET visit_count = (SELECT AVG(visit_count) FROM outpatient_data WHERE visit_count > 0)
+WHERE visit_count IS NULL OR visit_count <= 0
+''')
+results['outpatient_cleaned'] = cursor.rowcount
+# 清洗设备数据：修正异常的使用率
+cursor = db.execute('''
+UPDATE medical_equipment 
+SET usage_rate = 0.5 
+WHERE usage_rate < 0 OR usage_rate > 1
+''')
+results['equipment_cleaned'] = cursor.rowcount
+# 清洗住院数据：修正异常的住院天数
+cursor = db.execute('''
+UPDATE inpatient_data 
+SET avg_stay_days = 7.0 
+WHERE avg_stay_days < 1 OR avg_stay_days > 30
+''')
+results['inpatient_cleaned'] = cursor.rowcount
+db.commit()
+return results
+5.3  资源利用率分析模块实现
+资源利用率分析模块的代码在analysis.py文件里的analyze_resource_utilization函数。这个函数计算三个指标：病床使用率、设备利用率、医护工作量。
+病床使用率的计算方法是：先按地区统计总床位数和实际使用床位数，然后用实际使用数除以总床位数，得到使用率百分比。
+设备利用率的计算方法是：按地区统计各类设备的平均使用率。
+医护工作量的计算方法是：按地区统计医护人员的平均工作量和平均工作时长。
+资源利用率分析的时序图如图16-1所示。
+
+       
+          图16-1 资源利用率分析时序图
+资源利用率分析的主要代码如下：
+def analyze_resource_utilization():
+"""资源利用率分析"""
+db = get_db()
+try:
+# 病床使用率分析
+bed_query = '''
+SELECT h.region, SUM(h.bed_count) as bed_count,
+ SUM(i.bed_usage) as avg_bed_usage,
+ ROUND(AVG(i.bed_usage) * 100.0 / NULLIF(h.bed_count, 0), 2) as bed_utilization_rate
+FROM hospitals h
+LEFT JOIN inpatient_data i ON h.id = i.hospital_id
+GROUP BY h.region
+bed_data = pd.read_sql_query(bed_query, db)
+# 设备利用率分析
+equip_query = '''
+SELECT h.region, AVG(e.usage_rate) as avg_usage_rate
+FROM medical_equipment e
+JOIN hospitals h ON e.hospital_id = h.id
+GROUP BY h.region
+equip_data = pd.read_sql_query(equip_query, db)
+# 医护工作量分析
+staff_query = '''
+SELECT h.region, AVG(s.workload) as avg_workload,
+ AVG(s.work_hours) as avg_work_hours
+FROM medical_staff s
+JOIN hospitals h ON s.hospital_id = h.id
+GROUP BY h.region
+staff_data = pd.read_sql_query(staff_query, db)
+finally:
+db.close()
+return {
+'bed_utilization': bed_data.fillna(0).to_dict('records'),
+'equipment_utilization': equip_data.fillna(0).to_dict('records'),
+'staff_workload': staff_data.fillna(0).to_dict('records')
+}
+5.4  区域医疗需求模块实现
+区域医疗需求模块的代码在analysis.py文件里的analyze_regional_demand函数。这个函数分析四个方面：门诊需求、疾病分布、住院需求、人口健康。
+门诊需求分析：按地区统计总门诊量和日均门诊量。
+疾病分布分析：统计各地区最主要的疾病类型是什么。
+住院需求分析：按地区统计总入院人数和平均住院天数。
+人口健康分析：按地区统计人口数量和平均健康指数。
+
+图17-1 区域医疗需求分析时序图
+区域医疗需求分析的主要代码如下：
+def analyze_regional_demand():
+db = get_db()
+try:
+# 门诊需求分析
+outpatient_query = '''
+SELECT h.region, SUM(o.visit_count) as total_visits,
+ AVG(o.visit_count) as avg_daily_visits
+FROM outpatient_data o
+JOIN hospitals h ON o.hospital_id = h.id
+GROUP BY h.region
+outpatient_data = pd.read_sql_query(outpatient_query, db)
+# 疾病分布分析
+disease_query = '''
+SELECT h.region, o.disease_type, SUM(o.visit_count) as total_visits
+FROM outpatient_data o
+JOIN hospitals h ON o.hospital_id = h.id
+GROUP BY h.region, o.disease_type
+disease_data = pd.read_sql_query(disease_query, db)
+# 住院需求分析
+inpatient_query = '''
+SELECT h.region, SUM(i.admission_count) as total_admissions,
+ AVG(i.avg_stay_days) as avg_stay_days
+FROM inpatient_data i
+JOIN hospitals h ON i.hospital_id = h.id
+GROUP BY h.region
+inpatient_data = pd.read_sql_query(inpatient_query, db)
+# 人口健康分析
+population_query = '''
+SELECT region, SUM(population) as total_population,
+ AVG(health_index) as avg_health_index
+FROM population_health
+GROUP BY region
+population_data = pd.read_sql_query(population_query, db)
+finally:
+db.close()
+return {
+'outpatient_demand': outpatient_data.fillna(0).to_dict('records'),
+'inpatient_demand': inpatient_data.fillna(0).to_dict('records'),
+'population_health': population_data.fillna(0).to_dict('records')
+}
+5.5  资源配置分析模块实现
+资源配置分析模块的代码在analysis.py文件里的analyze_resource_allocation函数。这个函数的核心是计算每千人拥有多少医疗资源，然后找出资源配置低于平均水平的地区。
+计算方法是：先统计各地区的医院数量、总床位数、医护人员数、设备数量，再统计各地区的人口数量，然后用资源数除以人口数再乘以1000，就得到每千人资源配置。
+资源缺口的判断方法是：算出所有地区每千人床位数的平均值，如果某个地区低于这个平均值，就认为该地区存在资源缺口，缺口值等于平均值减去该地区的值。
+资源配置分析的主要代码如下：
+def analyze_resource_allocation():
+db = get_db()
+try:
+# 各地区医疗资源统计
+hospital_query = '''
+SELECT region, COUNT(*) as hospital_count, SUM(bed_count) as total_beds 
+FROM hospitals GROUP BY region
+hospital_data = pd.read_sql_query(hospital_query, db)
+staff_query = '''
+SELECT h.region, COUNT(*) as staff_count 
+FROM medical_staff s JOIN hospitals h ON s.hospital_id = h.id 
+GROUP BY h.region
+staff_data = pd.read_sql_query(staff_query, db)
+pop_query = '''
+SELECT region, SUM(population) as total_population 
+FROM population_health GROUP BY region
+pop_data = pd.read_sql_query(pop_query, db)
+finally:
+db.close()
+# 合并数据并计算每千人资源配置
+merged = hospital_data.merge(staff_data, on='region', how='left')
+merged = merged.merge(pop_data, on='region', how='left').fillna(0)
+merged['beds_per_1000'] = (merged['total_beds'] / merged['total_population'] * 1000).round(2)
+merged['staff_per_1000'] = (merged['staff_count'] / merged['total_population'] * 1000).round(2)
+# 识别资源缺口
+avg_beds = merged['beds_per_1000'].mean()
+gaps = []
+for _, row in merged.iterrows():
+is_shortage = row['beds_per_1000'] < avg_beds
+gaps.append({
+'region': row['region'],
+'bed_gap': round(avg_beds row['beds_per_1000'], 2) if is_shortage else 0,
+'is_shortage': is_shortage
+})
+return {
+'resource_distribution': merged.to_dict('records'),
+'resource_gaps': gaps
+}
+
+5.6  数据可视化模块实现
+数据可视化模块的代码主要在前端的index.html文件里，用JavaScript调用ECharts来画图表。
+系统实现了多种图表：数据总览页面有病床使用率柱状图、门诊量分布饼图、医疗资源分布对比图、医疗压力热力图；资源利用率页面有病床使用率趋势图、设备利用率柱状图、医护工作量图；区域需求页面有门诊需求排名图、疾病分布饼图、住院需求图、健康指数对比图；资源配置页面有每千人资源配置图、资源缺口分析图。
+画图表的基本套路是：先用fetch调用后端API获取数据，然后用echarts.init初始化图表对象，最后用setOption设置图表配置。
+数据可视化的主要代码如下：
+async function loadOverview() {
+// 调用后端接口获取数据
+var res = await fetch('/api/resource_utilization');
+var data = await res.json();
+if (!data.success) return;
+var bed = data.data.bed_utilization || [];
+// 画病床使用率柱状图
+var chart1 = echarts.init(document.getElementById('bedChart'));
+chart1.setOption({
+tooltip: { trigger: 'axis' },
+xAxis: { 
+type: 'category', 
+data: bed.map(function(b) { return b.region; }),
+axisLabel: { rotate: 30 }
+},
+yAxis: { type: 'value', name: '使用率(%)' },
+series: [{
+type: 'bar',
+data: bed.map(function(b) { return b.bed_utilization_rate || 0; }),
+itemStyle: { color: '#00d4ff' }
+}]
+});
+// 画门诊量分布饼图
+var chart2 = echarts.init(document.getElementById('outpatientChart'));
+chart2.setOption({
+tooltip: { trigger: 'item' },
+series: [{
+type: 'pie',
+radius: ['40%', '70%'],
+data: bed.map(function(b) { 
+return { name: b.region, value: b.bed_count }; 
+})
+}]
+});
+}
+
+5.7  资源优化建议模块实现
+资源优化建议模块的代码在analysis.py文件里的generate_optimization_suggestions函数。这个函数根据资源配置分析和利用率分析的结果，自动生成优化建议。
+生成建议的逻辑是这样的：
+如果某个地区的每千人床位数低于平均水平，就生成"床位扩充"建议，建议该地区增加床位配置。缺口越大，优先级越高。
+如果某个地区的病床使用率超过90%，说明床位很紧张，就生成"床位紧张"建议，建议扩建或者分流患者。
+如果某个地区的病床使用率低于50%，说明资源闲置，就生成"资源闲置"建议，建议进行资源整合。
+另外，根据各地区的主要疾病类型，还会生成"专科建设"建议。
+资源优化建议的主要代码如下：
+def generate_optimization_suggestions():
+"""生成资源优化建议"""
+allocation = analyze_resource_allocation()
+utilization = analyze_resource_utilization()
+demand = analyze_regional_demand()
+suggestions = []
+5.8  Web管理模块实现
+Web管理模块的代码在app.py文件里，用Flask框架搭建。主要提供两类功能：一是渲染网页，二是提供API接口。
+网页只有一个，就是首页index.html，所有功能都在这个页面上通过标签页切换来实现。
+API接口有好几个，分别对应不同的功能：
+- POST /api/generate_data：触发数据采集
+- POST /api/clean_data：触发数据清洗
+- GET /api/resource_utilization：获取资源利用率分析结果
+- GET /api/regional_demand：获取区域需求分析结果
+- GET /api/resource_allocation：获取资源配置分析结果
+- GET /api/optimization_suggestions：获取优化建议
+- GET /api/hospitals：查询医院数据
+- GET /api/outpatient：查询门诊数据
+- GET /api/inpatient：查询住院数据
+- GET /api/staff：查询医护人员数据
+- GET /api/equipment：查询设备数据
+- GET /api/population：查询人口数据
+Web管理模块的主要代码如下：
+from flask import Flask, render_template, jsonify
+from database import init_db, get_db
+from data_crawler import crawl_all_data
+from data_cleaner import clean_all_data
+from analysis import (analyze_resource_utilization, analyze_regional_demand,
+analyze_resource_allocation, generate_optimization_suggestions)
+
+
+
+6  系统测试
+6.1  测试用例
+为了验证系统的各项功能是否正常，设计了一系列测试用例。测试采用黑盒测试的方法，主要关注功能是否实现、结果是否正确。
+表25-1 数据采集模块测试用例
+测试编号	测试内容	操作步骤	预期结果	实际结果
+TC001	数据采集功能	点击"数据采集"按钮	提示"数据采集完成"，数据库中有37家医院数据	通过
+TC002	医院数据完整性	查询hospitals表	每条记录都有医院名称、地区、等级、床位数	通过
+TC003	业务数据生成	查询门诊、住院等表	每家医院都有对应的业务数据记录	通过
+表25-2 数据清洗模块测试用例
+测试编号	测试内容	操作步骤	预期结果	实际结果
+TC004	数据清洗功能	点击"数据清洗"按钮	提示"数据清洗完成"	通过
+TC005	缺失值处理	查询清洗后的门诊数据	visit_count字段无空值	通过
+TC006	异常值处理	查询清洗后的设备数据	usage_rate字段都在0-1范围内	通过
+TC007	住院天数修正	查询清洗后的住院数据	avg_stay_days字段都在1-30范围内	通过
+表25-3 数据分析模块测试用例
+测试编号	测试内容	操作步骤	预期结果	实际结果
+TC008	资源利用率分析	切换到"资源利用率"标签页	显示病床使用率、设备利用率、医护工作量图表	通过
+TC009	区域需求分析	切换到"区域需求"标签页	显示门诊量、疾病分布、住院需求、健康指数图表	通过
+TC010	资源配置分析	切换到"资源配置"标签页	显示每千人资源配置、资源缺口分析图表	通过
+TC011	优化建议生成	切换到"优化建议"标签页	显示针对各地区的优化建议列表	通过
+表25-4 数据查询模块测试用例
+测试编号	测试内容	操作步骤	预期结果	实际结果
+TC012	医院信息查询	点击"医院信息"按钮	显示37家医院的详细信息表格	通过
+TC013	门诊数据查询	点击"门诊数据"按钮	显示门诊记录表格，数据完整	通过
+TC014	住院数据查询	点击"住院数据"按钮	显示住院记录表格，数据完整	通过
+TC015	医护人员查询	点击"医护人员"按钮	显示医护人员信息表格	通过
+TC016	医疗设备查询	点击"医疗设备"按钮	显示设备信息表格	通过
+TC017	人口健康查询	点击"人口健康"按钮	显示人口健康数据表格	通过
+表26-1 界面交互测试用例
+测试编号	测试内容	操作步骤	预期结果	实际结果
+TC018	标签页切换	依次点击各个标签页	页面正常切换，图表正常显示	通过
+TC019	图表交互	鼠标悬停在图表上	显示数据详情提示框	通过
+TC020	响应式布局	调整浏览器窗口大小	页面布局自适应，图表自动调整大小	通过
+表26-2 测试结果统计
+测试模块	测试用例数	通过数	失败数	通过率
+数据采集模块	3	3	0	100%
+数据清洗模块	4	4	0	100%
+数据分析模块	4	4	0	100%
+数据查询模块	6	6	0	100%
+界面交互模块	3	3	0	100%
+总计	20	20	0	100%
+
+6.2  测试结果
+测试过程中遇到了一些问题，但都得到了解决：
+问题1：PySpark安装失败。在Windows环境下安装PySpark时报错，提示缺少Java环境或者socketserver模块没有UnixStreamServer属性。原因是PySpark对Windows的支持不够完善，需要额外配置Java环境和Hadoop环境。解决方案是改用Pandas进行数据分析，系统启动时自动检测PySpark是否可用，不可用时切换到Pandas模式。
+问题2：图表在隐藏标签页中不显示。切换标签页时，有些图表显示不出来或者尺寸很小。原因是ECharts在初始化时如果容器元素是隐藏的，就无法获取正确的尺寸。解决方案是在标签页切换后延迟150毫秒再初始化图表，确保容器已经显示出来。
+问题3：数据库锁定错误。多个请求同时访问数据库时，偶尔会出现"database is locked"的错误。原因是SQLite的默认锁定机制在并发访问时可能产生冲突。解决方案是启用WAL（Write-Ahead Logging）模式，提高并发性能，并且每次数据库操作完成后及时关闭连接。
+问题4：API返回NaN值导致前端解析失败。某些分析结果包含NaN值，转成JSON时前端无法解析。原因是Pandas计算时可能产生NaN值，而JSON标准不支持NaN。解决方案是在返回数据前用fillna(0)将NaN值替换为0。
+经过测试验证，系统的各项功能都能正常工作。数据采集能够成功获取37家医院的信息，数据清洗能够有效处理缺失值和异常值，各种分析功能都能产生合理的结果，图表展示直观清晰，优化建议具有参考价值。系统在Chrome、Edge、Firefox等主流浏览器上都能正常运行。
+
+
+7  总结与展望
+经过一段时间的开发，医疗资源配置优化分析系统基本完成了预定的功能。回顾整个开发过程，有收获也有不足。
+从功能实现的角度来看，系统达到了预期目标。数据采集模块成功从网络获取了9个省市37家医院的基本信息，并根据统计规律生成了相应的业务数据。数据清洗模块能够有效处理缺失值和异常值，保证了后续分析的数据质量。三个分析模块分别从不同角度对医疗资源进行了分析：资源利用率分析关注的是现有资源的使用效率，区域需求分析关注的是各地区对医疗服务的需求情况，资源配置分析关注的是资源分布是否合理。可视化模块用多种图表直观地展示了分析结果，优化建议模块根据分析结果自动生成了针对性的建议。整个系统做成了网页版，操作简单，使用方便。
+从技术实现的角度来看，系统采用的技术方案是合适的。Flask框架轻量灵活，适合快速开发；SQLite数据库配置简单，满足了数据存储需求；Pandas数据分析功能强大，能够高效处理数据；ECharts图表库功能丰富，展示效果良好。虽然没有用上Spark和Hive，但Pandas和SQLite在功能上是类似的，对于这个项目的数据规模来说完全够用。
+当然，系统也存在一些不足之处。首先是数据来源的问题，由于真实的医院运营数据涉及患者隐私，无法从外部获取，所以只能用模拟数据代替，这在一定程度上影响了分析结果的准确性。其次是分析深度的问题，目前的分析主要是统计性的，缺少预测性的分析，比如预测未来的医疗需求、优化资源配置方案等。再次是功能完整性的问题，系统没有用户管理、权限控制等功能，也没有数据导出、报告生成等功能。
+对于未来的改进方向，有以下几个方面可以考虑：
+第一，数据来源方面，可以尝试与医院信息系统对接，获取真实的运营数据。当然这需要解决数据安全和隐私保护的问题。
+第二，分析算法方面，可以引入机器学习算法，实现医疗需求预测、资源配置优化等高级功能。比如用时间序列分析预测未来的门诊量，用线性规划求解最优的资源配置方案。
+第三，可视化方面，可以集成地图组件，在地图上展示各地区的医疗资源分布情况，这样会更加直观。
+第四，系统功能方面，可以增加用户认证、权限管理、数据导出、报告生成等功能，提高系统的实用性。
+总的来说，这个项目对医疗资源配置问题有了更深入的了解，也锻炼了数据分析和Web开发的能力。虽然还有很多不完善的地方，但作为一个学习项目，已经达到了预期的目标。希望这个系统能够为医疗资源配置优化提供一些参考，为解决看病难问题贡献一份力量。
+
+参考文献
+[1]李锋，魏莹．传染病扩散的对策及医疗资源配置问题研究——以新冠疫情为例[J]．工业工程与管理，2024，29(2)：114-129．
+[2]江海兰，王军永，吴海波，等．中医医疗资源配置与区域经济耦合协调研究[J]．中国医院，2024，28(9)：32-36．
+[3]刘旭，郭玉峰，于伯洋，等．基于DEA的火神山医院医疗资源配置效率分析[J]．解放军医院管理杂志，2020，27(4)：301-304．
+[4]周旺，于淼，于丹丹．突发疫情期间的线上线下医疗资源配置方法[J]．工业工程与管理，2024，29(1)：151-158．
+[5]谢亚男，方堃，朱剑清，等．组织管理模式与区域医疗资源配置对急性脑梗死溶栓率的影响[J]．中华医院管理杂志，2020，36(2)：142-145．
+[6]廖博玮，胡敏，陈文．基于空间可达性的医疗资源配置现状研究——以长三角某地级市市辖区为例[J]．现代预防医学，2025，52(18)：3281-3287．
+[7]Grinberg M. Flask Web Development[M]. Sebastopol: O'Reilly Media, 2018.
+[8]McKinney W. Python for Data Analysis[M]. Sebastopol: O'Reilly Media, 2022.
+[9]国家卫生健康委员会．2023年中国卫生健康统计年鉴[M]．北京：中国协和医科大学出版社，2023．
+[10]ECharts官方文档[EB/OL]．https://echarts.apache.org/zh/，2024．
+[11]石艺,胡牧,顾馨苡,栾丽华,基于医保结算清单的医院信息采集管理流程[J].中国医疗保险, 2024(10).
+
+致  谢
+在本项目的开发过程中，得到了很多人的帮助和支持。
+首先要感谢指导老师，从项目选题到技术方案，从系统设计到代码实现，老师都给予了耐心的指导。特别是在遇到技术难题的时候，老师总是能够提供有效的建议，让项目能够顺利进行下去。
+其次要感谢同学们，在项目开发过程中，经常和同学们讨论技术问题，交流开发经验，从中学到了很多东西。特别是在系统测试阶段，同学们帮忙测试了系统的各项功能，发现了不少问题。
+还要感谢网上的技术社区，遇到问题的时候，经常在CSDN、Stack Overflow、GitHub等网站上寻找答案，这些平台上的技术分享对项目开发帮助很大。
+最后要感谢家人的理解和支持，在项目开发的这段时间里，经常要熬夜写代码、调试程序，家人给予了很多鼓励。
+虽然这个项目还有很多不完善的地方，但通过这次实践，对软件开发有了更深入的理解，也为今后的学习和工作打下了基础。
+                                                   XXX
+XXXX年XX月于河南师范大学

@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}实时监测 - 空气质量监测系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">实时监测</h1>
+        <p class="page-subtitle">各监测站点实时空气质量数据</p>
+    </div>
+    <div class="d-flex gap-2">
+        <select class="form-select" id="cityFilter" style="width: 150px;">
+            <option value="">全部城市</option>
+        </select>
+        <button class="btn btn-primary" onclick="loadRealtimeData()">
+            <i class="bi bi-arrow-clockwise"></i> 刷新
+        </button>
+    </div>
+</div>
+
+<!-- 实时数据卡片 -->
+<div class="row g-4" id="stationCards"></div>
+
+<!-- 趋势图 -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-graph-up me-2"></i>实时趋势（最近24小时）</span>
+                <select class="form-select" id="trendStation" style="width: 200px;">
+                    <option value="">选择站点</option>
+                </select>
+            </div>
+            <div class="card-body">
+                <div id="trendChart" style="height: 400px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const trendChart = echarts.init(document.getElementById('trendChart'));
+    let stations = [];
+
+    async function loadStations() {
+        const res = await fetch('/api/stations');
+        stations = await res.json();
+        
+        const cities = [...new Set(stations.map(s => s.city))];
+        const cityFilter = document.getElementById('cityFilter');
+        cities.forEach(city => {
+            cityFilter.innerHTML += `<option value="${city}">${city}</option>`;
+        });
+
+        const trendStation = document.getElementById('trendStation');
+        stations.forEach(s => {
+            trendStation.innerHTML += `<option value="${s.id}">${s.name} (${s.city})</option>`;
+        });
+    }
+
+    async function loadRealtimeData() {
+        const city = document.getElementById('cityFilter').value;
+        let url = '/api/realtime';
+        if (city) url += `?city=${encodeURIComponent(city)}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+
+        document.getElementById('stationCards').innerHTML = data.map(d => `
+            <div class="col-md-4 col-lg-3">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="mb-1" style="color: #f1f5f9">${d.station_name}</h6>
+                                <small style="color: #64748b">${d.city}</small>
+                            </div>
+                            <span class="aqi-badge ${getAqiClass(d.aqi)}">${d.quality_level}</span>
+                        </div>
+                        <div class="text-center mb-3">
+                            <h1 class="mb-0" style="font-size: 48px; font-weight: 700; color: ${getAqiColor(d.aqi)}">${d.aqi || '--'}</h1>
+                            <small style="color: #64748b">AQI指数</small>
+                        </div>
+                        <div class="row text-center small mb-2" style="color: #94a3b8">
+                            <div class="col-4">
+                                <div style="color: #64748b; font-size: 11px">PM2.5</div>
+                                <div style="color: #f1f5f9; font-weight: 600">${d.pm25 ? d.pm25.toFixed(1) : '--'}</div>
+                            </div>
+                            <div class="col-4">
+                                <div style="color: #64748b; font-size: 11px">PM10</div>
+                                <div style="color: #f1f5f9; font-weight: 600">${d.pm10 ? d.pm10.toFixed(1) : '--'}</div>
+                            </div>
+                            <div class="col-4">
+                                <div style="color: #64748b; font-size: 11px">O3</div>
+                                <div style="color: #f1f5f9; font-weight: 600">${d.o3 ? d.o3.toFixed(1) : '--'}</div>
+                            </div>
+                        </div>
+                        <div class="row text-center small" style="color: #94a3b8">
+                            <div class="col-4">
+                                <div style="color: #64748b; font-size: 11px">SO2</div>
+                                <div style="color: #f1f5f9; font-weight: 600">${d.so2 ? d.so2.toFixed(1) : '--'}</div>
+                            </div>
+                            <div class="col-4">
+                                <div style="color: #64748b; font-size: 11px">NO2</div>
+                                <div style="color: #f1f5f9; font-weight: 600">${d.no2 ? d.no2.toFixed(1) : '--'}</div>
+                            </div>
+                            <div class="col-4">
+                                <div style="color: #64748b; font-size: 11px">CO</div>
+                                <div style="color: #f1f5f9; font-weight: 600">${d.co ? d.co.toFixed(2) : '--'}</div>
+                            </div>
+                        </div>
+                        <div style="color: #64748b; font-size: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid #2d3748">
+                            <i class="bi bi-clock me-1"></i>${d.record_time || '--'}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadTrendData() {
+        const stationId = document.getElementById('trendStation').value;
+        if (!stationId) return;
+
+        const res = await fetch(`/api/realtime/trend?station_id=${stationId}&hours=24`);
+        const data = await res.json();
+
+        trendChart.setOption({
+            backgroundColor: 'transparent',
+            tooltip: { trigger: 'axis', backgroundColor: '#1a2332', borderColor: '#2d3748', textStyle: { color: '#f1f5f9' } },
+            legend: { data: ['AQI', 'PM2.5', 'PM10'], textStyle: { color: '#94a3b8' } },
+            grid: { left: '3%', right: '4%', bottom: '3%', containLabel: true },
+            xAxis: { type: 'category', data: data.map(d => d.record_time.split(' ')[1]), axisLine: { lineStyle: { color: '#2d3748' } }, axisLabel: { color: '#94a3b8' } },
+            yAxis: [
+                { type: 'value', name: 'AQI', position: 'left', axisLine: { lineStyle: { color: '#2d3748' } }, axisLabel: { color: '#94a3b8' }, splitLine: { lineStyle: { color: '#1e293b' } }, nameTextStyle: { color: '#94a3b8' } },
+                { type: 'value', name: '浓度(μg/m³)', position: 'right', axisLine: { lineStyle: { color: '#2d3748' } }, axisLabel: { color: '#94a3b8' }, splitLine: { show: false }, nameTextStyle: { color: '#94a3b8' } }
+            ],
+            series: [
+                { name: 'AQI', type: 'line', data: data.map(d => d.aqi), smooth: true, lineStyle: { color: '#3b82f6', width: 3 }, itemStyle: { color: '#3b82f6' }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(59, 130, 246, 0.3)' }, { offset: 1, color: 'rgba(59, 130, 246, 0)' }]) } },
+                { name: 'PM2.5', type: 'line', yAxisIndex: 1, data: data.map(d => d.pm25), smooth: true, lineStyle: { color: '#10b981', width: 2 }, itemStyle: { color: '#10b981' } },
+                { name: 'PM10', type: 'line', yAxisIndex: 1, data: data.map(d => d.pm10), smooth: true, lineStyle: { color: '#f59e0b', width: 2 }, itemStyle: { color: '#f59e0b' } }
+            ]
+        });
+    }
+
+    function getAqiColor(aqi) {
+        if (aqi <= 50) return '#10b981';
+        if (aqi <= 100) return '#f59e0b';
+        if (aqi <= 150) return '#f97316';
+        if (aqi <= 200) return '#ef4444';
+        if (aqi <= 300) return '#8b5cf6';
+        return '#7f1d1d';
+    }
+
+    document.getElementById('cityFilter').addEventListener('change', loadRealtimeData);
+    document.getElementById('trendStation').addEventListener('change', loadTrendData);
+
+    loadStations().then(() => loadRealtimeData());
+    setInterval(loadRealtimeData, 60000);
+    window.addEventListener('resize', () => trendChart.resize());
+</script>
+{% endblock %}

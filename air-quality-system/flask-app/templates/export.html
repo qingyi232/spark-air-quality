@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}数据导出 - 空气质量监测系统{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-title">数据导出</h1>
+        <p class="page-subtitle">导出监测数据用于分析和报告</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header"><i class="bi bi-file-earmark-spreadsheet me-2"></i>导出设置</div>
+            <div class="card-body">
+                <form id="exportForm">
+                    <div class="mb-4">
+                        <label class="form-label">数据类型</label>
+                        <select class="form-select" id="dataType" required>
+                            <option value="realtime">实时数据</option>
+                            <option value="history">历史数据</option>
+                            <option value="prediction">预测数据</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">监测站点</label>
+                        <select class="form-select" id="stationId">
+                            <option value="">全部站点</option>
+                        </select>
+                    </div>
+
+                    <div class="row mb-4" id="dateRange">
+                        <div class="col-6">
+                            <label class="form-label">开始日期</label>
+                            <input type="date" class="form-control" id="startDate">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">结束日期</label>
+                            <input type="date" class="form-control" id="endDate">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label">导出格式</label>
+                        <div class="d-flex gap-3">
+                            <label style="flex: 1; cursor: pointer">
+                                <input type="radio" name="format" value="csv" checked style="display: none">
+                                <div class="format-option active" onclick="selectFormat(this, 'csv')">
+                                    <i class="bi bi-filetype-csv" style="font-size: 24px; color: #10b981"></i>
+                                    <div style="margin-top: 8px; font-weight: 500">CSV</div>
+                                    <div style="font-size: 12px; color: #64748b">通用格式</div>
+                                </div>
+                            </label>
+                            <label style="flex: 1; cursor: pointer">
+                                <input type="radio" name="format" value="excel" style="display: none">
+                                <div class="format-option" onclick="selectFormat(this, 'excel')">
+                                    <i class="bi bi-file-earmark-excel" style="font-size: 24px; color: #10b981"></i>
+                                    <div style="margin-top: 8px; font-weight: 500">Excel</div>
+                                    <div style="font-size: 12px; color: #64748b">更多功能</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100" id="exportBtn">
+                        <i class="bi bi-download me-2"></i>导出数据
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>数据类型说明</div>
+            <div class="card-body">
+                <div class="d-flex align-items-start mb-3" style="padding: 12px; background: rgba(59, 130, 246, 0.1); border-radius: 8px">
+                    <i class="bi bi-broadcast me-3" style="font-size: 20px; color: #3b82f6"></i>
+                    <div>
+                        <div style="font-weight: 600; color: #f1f5f9">实时数据</div>
+                        <div style="font-size: 13px; color: #94a3b8">最近的监测数据，包含所有污染物浓度</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start mb-3" style="padding: 12px; background: rgba(16, 185, 129, 0.1); border-radius: 8px">
+                    <i class="bi bi-clock-history me-3" style="font-size: 20px; color: #10b981"></i>
+                    <div>
+                        <div style="font-weight: 600; color: #f1f5f9">历史数据</div>
+                        <div style="font-size: 13px; color: #94a3b8">按天聚合的历史数据，包含日均值</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-start" style="padding: 12px; background: rgba(139, 92, 246, 0.1); border-radius: 8px">
+                    <i class="bi bi-graph-up-arrow me-3" style="font-size: 20px; color: #8b5cf6"></i>
+                    <div>
+                        <div style="font-weight: 600; color: #f1f5f9">预测数据</div>
+                        <div style="font-size: 13px; color: #94a3b8">未来24小时的空气质量预测结果</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><i class="bi bi-list-ul me-2"></i>数据字段说明</div>
+            <div class="card-body p-0">
+                <table class="table mb-0">
+                    <tbody>
+                        <tr><td style="width: 100px; color: #3b82f6">PM2.5</td><td style="color: #94a3b8">细颗粒物浓度 (μg/m³)</td></tr>
+                        <tr><td style="color: #3b82f6">PM10</td><td style="color: #94a3b8">可吸入颗粒物浓度 (μg/m³)</td></tr>
+                        <tr><td style="color: #3b82f6">SO2</td><td style="color: #94a3b8">二氧化硫浓度 (μg/m³)</td></tr>
+                        <tr><td style="color: #3b82f6">NO2</td><td style="color: #94a3b8">二氧化氮浓度 (μg/m³)</td></tr>
+                        <tr><td style="color: #3b82f6">CO</td><td style="color: #94a3b8">一氧化碳浓度 (mg/m³)</td></tr>
+                        <tr><td style="color: #3b82f6">O3</td><td style="color: #94a3b8">臭氧浓度 (μg/m³)</td></tr>
+                        <tr><td style="color: #3b82f6">AQI</td><td style="color: #94a3b8">空气质量指数</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .format-option {
+        background: var(--bg-secondary);
+        border: 2px solid var(--border-color);
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.2s;
+    }
+    .format-option:hover {
+        border-color: var(--accent-blue);
+    }
+    .format-option.active {
+        border-color: var(--accent-blue);
+        background: rgba(59, 130, 246, 0.1);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function loadStations() {
+        const res = await fetch('/api/stations');
+        const stations = await res.json();
+        const select = document.getElementById('stationId');
+        stations.forEach(s => { select.innerHTML += `<option value="${s.id}">${s.name} (${s.city})</option>`; });
+    }
+
+    function setDefaultDates() {
+        const today = new Date(), lastMonth = new Date(today);
+        lastMonth.setMonth(lastMonth.getMonth() - 1);
+        document.getElementById('endDate').value = today.toISOString().split('T')[0];
+        document.getElementById('startDate').value = lastMonth.toISOString().split('T')[0];
+    }
+
+    function selectFormat(el, format) {
+        document.querySelectorAll('.format-option').forEach(opt => opt.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelector(`input[value="${format}"]`).checked = true;
+    }
+
+    document.getElementById('exportForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('exportBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>导出中...';
+
+        try {
+            const dataType = document.getElementById('dataType').value;
+            const stationId = document.getElementById('stationId').value;
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const format = document.querySelector('input[name="format"]:checked').value;
+
+            const response = await fetch('/api/export', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: dataType, station_id: stationId || null, start_date: startDate || null, end_date: endDate || null, format: format })
+            });
+
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `air_quality_${dataType}_${new Date().toISOString().split('T')[0]}.${format === 'csv' ? 'csv' : 'xlsx'}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                a.remove();
+                alert('导出成功！');
+            } else {
+                alert('导出失败，请重试');
+            }
+        } catch (error) {
+            console.error('导出错误:', error);
+            alert('导出失败: ' + error.message);
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="bi bi-download me-2"></i>导出数据';
+        }
+    });
+
+    loadStations();
+    setDefaultDates();
+</script>
+{% endblock %}

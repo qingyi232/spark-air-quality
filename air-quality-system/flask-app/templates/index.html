@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>空气质量监测数据分析与预测系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #0a0e17;
+            color: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        /* 背景动效 */
+        .bg-gradient {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(ellipse at 20% 20%, rgba(59, 130, 246, 0.15) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(6, 182, 212, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(139, 92, 246, 0.05) 0%, transparent 70%);
+            z-index: -1;
+        }
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(59, 130, 246, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59, 130, 246, 0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: -1;
+        }
+        /* 导航栏 */
+        .navbar {
+            background: rgba(10, 14, 23, 0.8);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.1);
+            padding: 16px 0;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .nav-link {
+            color: #94a3b8 !important;
+            font-weight: 500;
+            padding: 8px 20px !important;
+            transition: color 0.2s;
+        }
+        .nav-link:hover { color: #f1f5f9 !important; }
+        .btn-login {
+            background: transparent;
+            border: 1px solid rgba(59, 130, 246, 0.5);
+            color: #3b82f6;
+            padding: 8px 24px;
+            border-radius: 8px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-login:hover {
+            background: rgba(59, 130, 246, 0.1);
+            border-color: #3b82f6;
+            color: #3b82f6;
+        }
+        /* Hero区域 */
+        .hero {
+            padding: 120px 0 80px;
+            text-align: center;
+            position: relative;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 14px;
+            color: #3b82f6;
+            margin-bottom: 24px;
+        }
+        .hero-title {
+            font-size: 56px;
+            font-weight: 800;
+            line-height: 1.1;
+            margin-bottom: 24px;
+            background: linear-gradient(135deg, #f1f5f9 0%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .hero-title span {
+            background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+        .hero-desc {
+            font-size: 20px;
+            color: #94a3b8;
+            max-width: 600px;
+            margin: 0 auto 40px;
+            line-height: 1.6;
+        }
+        .hero-buttons {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+        }
+        .btn-hero-primary {
+            background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+            border: none;
+            color: #fff;
+            padding: 16px 40px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .btn-hero-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 40px rgba(59, 130, 246, 0.3);
+            color: #fff;
+        }
+        .btn-hero-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f1f5f9;
+            padding: 16px 40px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .btn-hero-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        /* 功能特性 */
+        .features {
+            padding: 100px 0;
+        }
+        .section-title {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+        .section-title h2 {
+            font-size: 40px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .section-title p {
+            color: #94a3b8;
+            font-size: 18px;
+        }
+        .feature-card {
+            background: rgba(26, 35, 50, 0.6);
+            border: 1px solid rgba(59, 130, 246, 0.1);
+            border-radius: 20px;
+            padding: 32px;
+            height: 100%;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #3b82f6, transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .feature-card:hover {
+            border-color: rgba(59, 130, 246, 0.3);
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        .feature-card:hover::before { opacity: 1; }
+        .feature-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .feature-icon.blue { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
+        .feature-icon.cyan { background: rgba(6, 182, 212, 0.15); color: #06b6d4; }
+        .feature-icon.green { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+        .feature-icon.purple { background: rgba(139, 92, 246, 0.15); color: #8b5cf6; }
+        .feature-icon.yellow { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
+        .feature-icon.red { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+        .feature-card h5 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .feature-card p {
+            color: #94a3b8;
+            font-size: 14px;
+            line-height: 1.7;
+            margin: 0;
+        }
+        /* 技术栈 */
+        .tech-section {
+            padding: 100px 0;
+            background: rgba(17, 24, 39, 0.5);
+        }
+        .tech-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+        }
+        .tech-badge {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            padding: 12px 24px;
+            border-radius: 50px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #94a3b8;
+            transition: all 0.2s;
+        }
+        .tech-badge:hover {
+            background: rgba(59, 130, 246, 0.2);
+            color: #f1f5f9;
+            transform: translateY(-2px);
+        }
+        /* 页脚 */
+        .footer {
+            padding: 40px 0;
+            text-align: center;
+            border-top: 1px solid rgba(59, 130, 246, 0.1);
+        }
+        .footer p {
+            color: #64748b;
+            font-size: 14px;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-gradient"></div>
+    <div class="grid-bg"></div>
+
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg fixed-top">
+        <div class="container">
+            <a class="navbar-brand text-white" href="#">
+                <span class="brand-icon"><i class="bi bi-wind"></i></span>
+                AirQuality
+            </a>
+            <div class="d-flex align-items-center gap-4">
+                <a class="nav-link" href="#features">功能特性</a>
+                <a class="nav-link" href="#tech">技术架构</a>
+                <a href="{{ url_for('login') }}" class="btn btn-login">登录</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero区域 -->
+    <section class="hero">
+        <div class="container">
+            <div class="hero-badge">
+                <i class="bi bi-lightning-charge-fill"></i>
+                基于大数据的智能监测平台
+            </div>
+            <h1 class="hero-title">
+                空气质量监测<br><span>数据分析与预测系统</span>
+            </h1>
+            <p class="hero-desc">
+                融合Spark实时计算、机器学习预测与可视化分析，为环境监测提供全方位的数据支撑与决策依据
+            </p>
+            <div class="hero-buttons">
+                <a href="{{ url_for('dashboard') }}" class="btn-hero-primary">
+                    <i class="bi bi-rocket-takeoff"></i> 进入系统
+                </a>
+                <a href="#features" class="btn-hero-secondary">
+                    <i class="bi bi-play-circle"></i> 了解更多
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 功能特性 -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-title">
+                <h2>核心功能</h2>
+                <p>全方位的空气质量监测与分析能力</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon blue"><i class="bi bi-broadcast"></i></div>
+                        <h5>实时数据采集</h5>
+                        <p>通过Apache Flume实时采集多个监测站的PM2.5、PM10、SO2、NO2等污染物数据，确保数据的及时性与准确性</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon cyan"><i class="bi bi-graph-up-arrow"></i></div>
+                        <h5>智能预测分析</h5>
+                        <p>结合LSTM深度学习与ARIMA时序模型，精准预测未来24小时空气质量变化趋势</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon yellow"><i class="bi bi-bell"></i></div>
+                        <h5>预警提醒</h5>
+                        <p>当空气质量指数超过阈值时自动触发多级预警，及时通知相关人员采取应对措施</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon purple"><i class="bi bi-database"></i></div>
+                        <h5>大数据存储</h5>
+                        <p>基于HDFS存储海量历史监测数据，Hive构建多层数据仓库，支持高效的数据查询与分析</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon green"><i class="bi bi-bar-chart-line"></i></div>
+                        <h5>可视化展示</h5>
+                        <p>ECharts实现污染物浓度趋势图、城市排名、预测对比等多维度数据可视化</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="feature-card">
+                        <div class="feature-icon red"><i class="bi bi-download"></i></div>
+                        <h5>数据导出</h5>
+                        <p>支持将监测数据与分析结果导出为Excel、CSV格式，便于进一步分析与报告编制</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 技术栈 -->
+    <section class="tech-section" id="tech">
+        <div class="container">
+            <div class="section-title">
+                <h2>技术架构</h2>
+                <p>基于主流大数据技术栈构建</p>
+            </div>
+            <div class="tech-grid">
+                <span class="tech-badge">Hadoop HDFS</span>
+                <span class="tech-badge">Apache Spark</span>
+                <span class="tech-badge">Spark Streaming</span>
+                <span class="tech-badge">Apache Flume</span>
+                <span class="tech-badge">Apache Kafka</span>
+                <span class="tech-badge">Apache Hive</span>
+                <span class="tech-badge">LSTM</span>
+                <span class="tech-badge">ARIMA</span>
+                <span class="tech-badge">Flask</span>
+                <span class="tech-badge">ECharts</span>
+                <span class="tech-badge">MySQL</span>
+                <span class="tech-badge">Redis</span>
+                <span class="tech-badge">Docker</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="container">
+            <p>© 2024 空气质量监测数据分析与预测系统 · 本科课程设计</p>
+        </div>
+    </footer>
+</body>
+</html>
